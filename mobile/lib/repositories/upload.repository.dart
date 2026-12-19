@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:background_downloader/background_downloader.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:http/http.dart';
 import 'package:immich_mobile/constants/constants.dart';
 import 'package:immich_mobile/domain/models/store.model.dart';
+import 'package:immich_mobile/domain/services/upload/rufh_protocol.dart';
 import 'package:immich_mobile/entities/store.entity.dart';
 import 'package:immich_mobile/infrastructure/repositories/network.repository.dart';
 import 'package:logging/logging.dart';
@@ -68,31 +70,35 @@ class UploadRepository {
   }) async {
     final String savedEndpoint = Store.get(StoreKey.serverEndpoint);
 
-    ProgressMultipartRequest buildRequest() {
-      final request = ProgressMultipartRequest(
-        'POST',
-        Uri.parse('$savedEndpoint/assets'),
-        abortTrigger: cancelToken?.future,
-        onProgress: onProgress,
-      );
-      request.fields.addAll(fields);
-      request.files.add(MultipartFile("assetData", file.openRead(), file.lengthSync(), filename: originalFileName));
-      return request;
-    }
-
     try {
-      final client = httpClient ?? NetworkRepository.client;
+      final fileLength = await file.length();
+      ProgressMultipartRequest buildRequest() {
+        final request = ProgressMultipartRequest(
+          'POST',
+          Uri.parse('$savedEndpoint/assets'),
+          abortTrigger: cancelToken?.future,
+          onProgress: onProgress,
+        );
+        request.fields.addAll(fields);
+        request.files.add(MultipartFile("assetData", file.openRead(), fileLength, filename: originalFileName));
+        return request;
+      }
+
+      final client = httpClient ?? NetworkRepository.uploadClient;
       StreamedResponse response;
       try {
         response = await client.send(buildRequest());
       } on RequestAbortedException {
         rethrow;
       } on ClientException catch (error) {
+        if (cancelToken?.isCompleted ?? false) {
+          rethrow;
+        }
         logger.warning("Upload $logContext failed before a response, resending once", error);
         response = await client.send(buildRequest());
       }
 
-      final responseBodyString = await response.stream.bytesToString();
+      final responseBodyString = await _readBoundedBody(response.stream);
 
       if (![200, 201].contains(response.statusCode)) {
         String? errorMessage;
@@ -104,11 +110,14 @@ class UploadRepository {
 
         try {
           final error = jsonDecode(responseBodyString);
-          errorMessage = error['message'] ?? error['error'];
+          final rawMessage = error is Map ? (error['message'] ?? error['error']) : null;
+          final sanitized = rawMessage is String
+              ? sanitizeRufhDetail(rawMessage)
+              : sanitizeRufhDetail(responseBodyString);
+          errorMessage = sanitized.isNotEmpty ? sanitized : 'Upload failed with status ${response.statusCode}';
         } catch (_) {
-          errorMessage = responseBodyString.isNotEmpty
-              ? responseBodyString
-              : 'Upload failed with status ${response.statusCode}';
+          final sanitized = sanitizeRufhDetail(responseBodyString);
+          errorMessage = sanitized.isNotEmpty ? sanitized : 'Upload failed with status ${response.statusCode}';
         }
 
         return UploadResult.error(statusCode: response.statusCode, errorMessage: errorMessage);
@@ -128,6 +137,22 @@ class UploadRepository {
       return UploadResult(isSuccess: false, isCancelled: false, errorMessage: error.toString(), error: error);
     }
   }
+}
+
+const int _maxUploadErrorBodyBytes = 64 * 1024;
+
+Future<String> _readBoundedBody(ByteStream stream, {int maxBytes = _maxUploadErrorBodyBytes}) async {
+  final builder = BytesBuilder(copy: false);
+  var remaining = maxBytes;
+  await for (final chunk in stream) {
+    if (remaining <= 0) {
+      break;
+    }
+    final take = chunk.length <= remaining ? chunk.length : remaining;
+    builder.add(chunk.sublist(0, take));
+    remaining -= take;
+  }
+  return utf8.decode(builder.takeBytes(), allowMalformed: true);
 }
 
 class ProgressMultipartRequest extends MultipartRequest with Abortable {
@@ -163,6 +188,9 @@ class ProgressMultipartRequest extends MultipartRequest with Abortable {
 class UploadResult {
   final bool isSuccess;
   final bool isCancelled;
+  final bool isDeferred;
+  final bool isLegacyFallback;
+  final bool isQuotaExceeded;
   final String? remoteAssetId;
   final String? errorMessage;
   final int? statusCode;
@@ -171,6 +199,9 @@ class UploadResult {
   const UploadResult({
     required this.isSuccess,
     required this.isCancelled,
+    this.isDeferred = false,
+    this.isLegacyFallback = false,
+    this.isQuotaExceeded = false,
     this.remoteAssetId,
     this.errorMessage,
     this.statusCode,
@@ -181,8 +212,22 @@ class UploadResult {
     return UploadResult(isSuccess: true, isCancelled: false, remoteAssetId: remoteAssetId);
   }
 
-  factory UploadResult.error({String? errorMessage, int? statusCode}) {
-    return UploadResult(isSuccess: false, isCancelled: false, errorMessage: errorMessage, statusCode: statusCode);
+  factory UploadResult.error({String? errorMessage, int? statusCode, bool isQuotaExceeded = false}) {
+    return UploadResult(
+      isSuccess: false,
+      isCancelled: false,
+      isQuotaExceeded: isQuotaExceeded,
+      errorMessage: errorMessage,
+      statusCode: statusCode,
+    );
+  }
+
+  factory UploadResult.deferred({String? reason}) {
+    return UploadResult(isSuccess: false, isCancelled: false, isDeferred: true, errorMessage: reason);
+  }
+
+  factory UploadResult.legacyFallback() {
+    return const UploadResult(isSuccess: false, isCancelled: false, isLegacyFallback: true);
   }
 
   factory UploadResult.cancelled() {

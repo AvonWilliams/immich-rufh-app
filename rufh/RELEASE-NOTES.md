@@ -1,0 +1,72 @@
+<!-- The notes of the next release. The release workflow fills in the values in double braces. -->
+
+**RUFH Immich `{{TAG}}`: the unofficial mobile app for stock Immich v4 servers.**
+
+This is an unofficial app, not affiliated with, endorsed by, or supported by the Immich project. It is based on
+the official Immich `v4.0.0` mobile app and speaks the stock server's native `/api/uploads` resumable upload
+protocol. The server stays stock official Immich `v4.0+`.
+
+## What is in this release
+
+- **Android app:** `{{APK}}` (SHA-256 `{{APK_SHA256}}`, also in `{{APK}}.sha256`), built from commit `{{COMMIT}}`.
+- **Server:** none. This repository does not ship a server image, server patches or database changes.
+
+## Installing or upgrading
+
+Download the APK from this release and install it on Android. It installs beside the official Immich app
+(`app.alextran.immich` vs `app.alextran.immich.rufh`); if both are installed, disable backup in one of them. It
+also updates in place over the retired RUFH v37 app because the package id and signing key are unchanged. It
+needs a stock Immich `v4.0+` server for resumable uploads; against an Immich `v3.x` server it warns and falls
+back to standard uploads.
+
+If you are coming from the retired RUFH v37 server fork (Immich `v3.4.3`), follow the upgrade guide first:
+[rufh-for-immich MIGRATION.md](https://github.com/AvonWilliams/rufh-for-immich/blob/main/rufh/MIGRATION.md).
+Never run the old revert script against an Immich v4 database.
+
+## Verify the download
+
+Check the SHA-256 checksum on Linux:
+
+```sh
+sha256sum -c {{APK}}.sha256
+```
+
+On macOS:
+
+```sh
+shasum -a 256 -c {{APK}}.sha256
+```
+
+Check that the signing certificate is the fork's release key (in the Android SDK build-tools):
+
+```sh
+apksigner verify --print-certs {{APK}} | grep SHA-256
+```
+
+The expected certificate SHA-256 fingerprint (the 64 hex digits after any prefix) is
+`4B0475FF85A383E6F5F339E5BB9B5D67480F763D22527FA4531FCE381AADEB82`.
+
+Verify the release assets and the build provenance attestation with GitHub CLI 2.81 or newer (attestations are
+available for public repositories):
+
+```sh
+gh release verify {{TAG}} -R AvonWilliams/immich-rufh-app
+gh attestation verify {{APK}} --repo AvonWilliams/immich-rufh-app
+```
+
+## How it was tested
+
+The release gate ran on this commit ([the run]({{RUN_URL}})): Flutter analyze, the Dart format check, the mobile
+unit tests, workflow hygiene, the signed release APK build and `.github/scripts/rufh-apk-check.sh` (package,
+version code, launcher label, signing certificate, non-debuggable, ABIs, native libraries, size and checksum).
+The server is stock Immich `v4.0.0`; it is not rebuilt or modified here.
+
+## Privacy and reporting
+
+The app has no analytics or telemetry and does not send data anywhere except the Immich server you configure.
+Report security problems privately as described in
+[SECURITY.md](https://github.com/AvonWilliams/immich-rufh-app/blob/{{TAG}}/SECURITY.md). Do not report stock
+Immich server bugs in this repository; use [immich-app/immich](https://github.com/immich-app/immich/issues).
+
+Help: the [Discord server](https://discord.gg/Wk5yu89vD2), or
+[an issue](https://github.com/AvonWilliams/immich-rufh-app/issues).

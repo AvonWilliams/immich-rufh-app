@@ -18,6 +18,7 @@ import 'package:immich_mobile/presentation/widgets/map/map_utils.dart';
 import 'package:immich_mobile/providers/routes.provider.dart';
 import 'package:immich_mobile/utils/async_mutex.dart';
 import 'package:immich_mobile/utils/debounce.dart';
+import 'package:immich_mobile/utils/external_url.dart';
 import 'package:immich_mobile/widgets/common/immich_toast.dart';
 import 'package:immich_mobile/widgets/map/map_theme_override.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -347,7 +348,7 @@ class _AttributionButtonState extends State<_AttributionButton> {
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: context.width / 2),
                       child: TextButton(
-                        onPressed: url == null
+                        onPressed: url == null || !isSafeExternalUrl(url)
                             ? null
                             : () => unawaited(launchUrl(url, mode: LaunchMode.externalApplication)),
                         style: TextButton.styleFrom(

@@ -4,6 +4,7 @@ import 'package:immich_mobile/domain/services/timeline.service.dart';
 import 'package:immich_mobile/generated/translations.g.dart';
 import 'package:immich_mobile/presentation/actions/action.dart';
 import 'package:immich_mobile/providers/infrastructure/store.provider.dart';
+import 'package:immich_mobile/utils/external_url.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class OpenInBrowserAction extends ActionBuilder {
@@ -19,6 +20,9 @@ class OpenInBrowserAction extends ActionBuilder {
   Future<void> _open(WidgetRef ref) async {
     final serverEndpoint = ref.read(storeServiceProvider).get(.serverEndpoint).replaceFirst('/api', '');
     final url = Uri.parse('$serverEndpoint${webPathFor(origin)}/photos/$remoteId');
+    if (!isSafeExternalUrl(url, allowedSchemes: const {'https', 'http'})) {
+      return;
+    }
 
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: .externalApplication);

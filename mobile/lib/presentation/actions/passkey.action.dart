@@ -6,6 +6,7 @@ import 'package:immich_mobile/generated/translations.g.dart';
 import 'package:immich_mobile/presentation/actions/action.dart';
 import 'package:immich_mobile/providers/infrastructure/toast.provider.dart';
 import 'package:immich_mobile/utils/error_handler.dart';
+import 'package:immich_mobile/utils/external_url.dart';
 import 'package:immich_mobile/widgets/common/confirm_dialog.dart';
 import 'package:immich_ui/immich_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -36,7 +37,11 @@ class PasskeyCreateAction extends ActionBuilder {
     }
 
     try {
-      await launchUrl(passkeys.webSettingsUrl, mode: .externalApplication);
+      final settingsUrl = passkeys.webSettingsUrl;
+      if (!isSafeExternalUrl(settingsUrl, allowedSchemes: const {'https', 'http'})) {
+        return;
+      }
+      await launchUrl(settingsUrl, mode: .externalApplication);
     } catch (error, stack) {
       handleError(error, stack: stack, description: "Failed to open the passkey settings");
     }

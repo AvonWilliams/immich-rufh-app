@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:immich_mobile/data/db/upload/main_database_repair.dart';
 import 'package:immich_mobile/domain/models/settings_key.dart';
 import 'package:immich_mobile/domain/models/store.model.dart';
+import 'package:immich_mobile/domain/services/upload/upload_capability.service.dart';
 import 'package:immich_mobile/domain/utils/background_sync.dart';
 import 'package:immich_mobile/entities/store.entity.dart';
 import 'package:immich_mobile/infrastructure/repositories/network.repository.dart';
@@ -117,10 +119,16 @@ class AuthService {
   Future<void> clearLocalData() async {
     // Cancel any ongoing background sync operations before clearing data
     await _backgroundSyncManager.cancel();
+    UploadCapabilityService.resetRevalidationMarker();
+    await clearRufhReservations().catchError((Object error, StackTrace stackTrace) {
+      _log.severe("Error clearing RUFH upload reservations", error, stackTrace);
+    });
     await Future.wait([
       _authRepository.clearLocalData(),
       Store.delete(StoreKey.currentUser),
       Store.delete(StoreKey.accessToken),
+      Store.delete(StoreKey.uploadCapability),
+      Store.delete(StoreKey.forceStandardUploads),
       networkApi.clearCookies(),
       SettingsRepository.instance.clear(const [
         .networkAutoEndpointSwitching,

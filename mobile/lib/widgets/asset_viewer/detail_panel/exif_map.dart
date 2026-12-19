@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:immich_mobile/domain/models/exif.model.dart';
 import 'package:immich_mobile/utils/debug_print.dart';
+import 'package:immich_mobile/utils/external_url.dart';
 import 'package:immich_mobile/widgets/map/map_thumbnail.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -75,7 +76,7 @@ class ExifMap extends StatelessWidget {
           onTap: (tapPosition, latLong) async {
             final Uri? uri = await createCoordinatesUri();
 
-            if (uri == null) {
+            if (uri == null || !isSafeGeoOrHttpsUrl(uri)) {
               return;
             }
 

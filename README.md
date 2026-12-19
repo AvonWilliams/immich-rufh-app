@@ -1,132 +1,76 @@
-<p align="center"> 
-  <br/>
-  <a href="https://opensource.org/license/agpl-v3"><img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg?color=3F51B5&style=for-the-badge&label=License&logoColor=000000&labelColor=ececec" alt="License: AGPLv3"></a>
-  <a href="https://discord.immich.app">
-    <img src="https://img.shields.io/discord/979116623879368755.svg?label=Discord&logo=Discord&style=for-the-badge&logoColor=000000&labelColor=ececec" alt="Discord"/>
-  </a>
-  <br/>
-  <br/>
-</p>
+# RUFH Immich
 
-<p align="center">
-  <picture>
-    <img
-      src="design/immich-logo-stacked-light.svg"
-      alt="Immich Logo"
-      width="300"
-    />
-  </picture>
-</p>
-<h3 align="center">High performance self-hosted photo and video management solution</h3>
-<br/>
-<a href="https://immich.app">
-<img src="design/immich-screenshots.png" title="Main Screenshot">
-</a>
-<br/>
+> **Unofficial project.** RUFH Immich is a community-built mobile app for [Immich](https://immich.app). It is not
+> affiliated with, endorsed by, or supported by the Immich project or its maintainers.
 
-<p align="center">
-  <a href="readme_i18n/README_ca_ES.md">Català</a>
-  <a href="readme_i18n/README_es_ES.md">Español</a>
-  <a href="readme_i18n/README_fr_FR.md">Français</a>
-  <a href="readme_i18n/README_it_IT.md">Italiano</a>
-  <a href="readme_i18n/README_ja_JP.md">日本語</a>
-  <a href="readme_i18n/README_ko_KR.md">한국어</a>
-  <a href="readme_i18n/README_de_DE.md">Deutsch</a>
-  <a href="readme_i18n/README_nl_NL.md">Nederlands</a>
-  <a href="readme_i18n/README_tr_TR.md">Türkçe</a>
-  <a href="readme_i18n/README_zh_CN.md">简体中文</a>
-  <a href="readme_i18n/README_zh_TW.md">正體中文</a>
-  <a href="readme_i18n/README_uk_UA.md">Українська</a>
-  <a href="readme_i18n/README_ru_RU.md">Русский</a>
-  <a href="readme_i18n/README_bg_BG.md">Български</a>
-  <a href="readme_i18n/README_pl_PL.md">Polski</a>
-  <a href="readme_i18n/README_pt_BR.md">Português Brasileiro</a>
-  <a href="readme_i18n/README_sv_SE.md">Svenska</a>
-  <a href="readme_i18n/README_ar_JO.md">العربية</a>
-  <a href="readme_i18n/README_vi_VN.md">Tiếng Việt</a>
-  <a href="readme_i18n/README_th_TH.md">ภาษาไทย</a>
-  <a href="readme_i18n/README_ml_IN.md">മലയാളം</a>
-</p>
+> [!IMPORTANT]
+> **This project is a temporary bridge, and the old server fork is retired.** Official Immich `v4.0.0` now ships
+> server-side resumable uploads through its native `/api/uploads` endpoints. The previous
+> [`AvonWilliams/rufh-for-immich`](https://github.com/AvonWilliams/rufh-for-immich) server + app fork (`rufh-v37`)
+> is retired. This repository keeps `server/` **completely unmodified** — stock official Immich `v4.0.0` — and
+> supplies only the adapted mobile app, **RUFH Immich**, until the official Immich mobile app uses `/api/uploads`.
+> Once the official app supports resumable uploads, install it and stop using this bridge app.
 
+**Quick links:** [Install & User Guide](rufh/INSTALL.md) · [Upgrading from rufh-v37](rufh/UPGRADING-FROM-V37.md) ·
+[Immich v4 vs rufh-v37](rufh/V4-VS-V37.md) · [Security](SECURITY.md) ·
+[Discord](https://discord.gg/Wk5yu89vD2) ·
+[Retired Server Fork](https://github.com/AvonWilliams/rufh-for-immich)
 
-> [!WARNING]
-> ⚠️ Always follow [3-2-1](https://www.backblaze.com/blog/the-3-2-1-backup-strategy/) backup plan for your precious photos and videos!
-> 
- 
+## What this repository is
 
-> [!NOTE]
-> You can find the main documentation, including installation guides, at https://immich.app/.
+- **Server:** stock official Immich `v4.0.0`. This repository does not change `server/`, does not publish a server
+  image, and ships no server patches, custom database schema or configuration keys. Any unmodified Immich `v4.0+`
+  server that exposes `/api/uploads` works.
+- **Mobile app:** the official Immich `v4.0.0` mobile app adapted to use the stock server's native `/api/uploads`
+  resumable upload protocol, with automatic fallback to the standard single-request `/api/assets` upload path on
+  older servers or when resumable uploads are unavailable.
+- **Licence:** AGPL-3.0, the same licence as Immich. The app keeps Immich's copyright notices.
 
-## Links
+## What the app does
 
-- [Documentation](https://docs.immich.app/)
-- [About](https://docs.immich.app/overview/introduction)
-- [Installation](https://docs.immich.app/install/requirements)
-- [Roadmap](https://immich.app/roadmap)
-- [Demo](#demo)
-- [Features](#features)
-- [Translations](https://docs.immich.app/developer/translations)
-- [Contributing](https://docs.immich.app/overview/support-the-project)
+- Speaks stock Immich `v4.0+`'s native `/api/uploads` protocol (IETF resumable uploads draft 11) with automatic
+  fallback to standard `/api/assets` on older servers.
+- Android is supported (foreground uploads and WorkManager background uploads). iOS is an experimental, untested
+  pre-release only: built and exercised on the iOS Simulator only, never tested on a physical iPhone, and with no
+  iOS background resumable uploads (background uploads still use single-request `/api/assets`).
+- Defaults to **85 MiB** chunks, safely under Cloudflare Tunnel's 100 MiB single-request limit. On
+  `413 Payload Too Large` it halves and clamps the chunk ceiling (down to a 1 MiB floor); on transient cuts or
+  errors it shrinks the current piece and grows it back after 4 clean pieces.
+- Resumes from the server's confirmed byte offset (`HEAD`) after app kills, Android cache wipes or dropped
+  connections, with bounded exponential backoff up to ~74 s on transient `HEAD` drops.
+- Serializes uploads per SHA-1 within the active isolate (when the checksum is known) so concurrent duplicate
+  uploads do not race each other.
+- Shows a visible Upload Mode status line, a manual **"Use standard uploads"** escape-hatch toggle in Backup
+  Options, and an Immich v3.x server warning banner.
+- Preserves iOS `mobile-app` metadata via `PUT /api/assets/:id/metadata` after upload completion.
 
-## Demo
+## Platform and server compatibility
 
-Access the demo [here](https://demo.immich.app). For the mobile app, you can use `https://demo.immich.app` for the `Server Endpoint URL`.
+| App | Server | Resumable uploads (`/api/uploads`) | Notes |
+| --- | --- | --- | --- |
+| **RUFH Immich** — Android (`app.alextran.immich.rufh`) | **Stock Immich v4.0+** | Yes | Primary target. Foreground and WorkManager background uploads. |
+| **RUFH Immich** — iOS (`app.alextran.immich.rufh`) | **Stock Immich v4.0+** | Foreground only | Experimental pre-release; Simulator-tested only, no physical iPhone testing. iOS background uploads use standard `/api/assets`. |
+| **RUFH Immich** | **Stock Immich v3.x** | No | Shows a warning banner and uses standard single-request uploads. |
+| **RUFH Immich** | **Retired `rufh-v37` server** (Immich v3.4.3) | No | The old custom `/api/upload` protocol is not supported. Roll back to stock v3.4.3 and upgrade the server to v4.0+ first — see [Upgrading from rufh-v37](rufh/UPGRADING-FROM-V37.md). |
+| **Official Immich v4.0.0 app** (`app.alextran.immich`) | **Stock Immich v4.0+** | No | Still uploads with single-request `POST /api/assets`. Installs side by side with RUFH Immich; disable backup in one of them. |
 
-### Login credentials
+The `/api/uploads` API is marked **Alpha** in Immich `v4.0.0`. A future `4.x` server update may change its
+behaviour; the app's **Use standard uploads** toggle (and automatic fallback) covers such a change.
 
-| Email           | Password |
-| --------------- | -------- |
-| demo@immich.app | demo     |
+## Safety review
 
-## Features
+RUFH Immich is a modification of the official Immich mobile app by a volunteer, not an official Immich release.
+Before installing, verify the download's SHA-256 checksum and signing certificate (commands are in the
+[Install & User Guide](rufh/INSTALL.md)), and review the public source, release workflow and scripts if you want
+certainty. The app has no analytics or telemetry and talks only to the Immich server you configure; see
+[SECURITY.md](SECURITY.md).
 
-| Features                                     | Mobile | Web |
-| :------------------------------------------- | ------ | --- |
-| Upload and view videos and photos            | Yes    | Yes |
-| Auto backup when the app is opened           | Yes    | N/A |
-| Prevent duplication of assets                | Yes    | Yes |
-| Selective album(s) for backup                | Yes    | N/A |
-| Download photos and videos to local device   | Yes    | Yes |
-| Multi-user support                           | Yes    | Yes |
-| Album and Shared albums                      | Yes    | Yes |
-| Scrubbable/draggable scrollbar               | Yes    | Yes |
-| Support raw formats                          | Yes    | Yes |
-| Metadata view (EXIF, map)                    | Yes    | Yes |
-| Search by metadata, objects, faces, and CLIP | Yes    | Yes |
-| Administrative functions (user management)   | No     | Yes |
-| Background backup                            | Yes    | N/A |
-| Virtual scroll                               | Yes    | Yes |
-| OAuth support                                | Yes    | Yes |
-| API Keys                                     | N/A    | Yes |
-| LivePhoto/MotionPhoto backup and playback    | Yes    | Yes |
-| Support 360 degree image display             | No     | Yes |
-| User-defined storage structure               | Yes    | Yes |
-| Public Sharing                               | Yes    | Yes |
-| Archive and Favorites                        | Yes    | Yes |
-| Global Map                                   | Yes    | Yes |
-| Partner Sharing                              | Yes    | Yes |
-| Facial recognition and clustering            | Yes    | Yes |
-| Memories (x years ago)                       | Yes    | Yes |
-| Offline support                              | Yes    | No  |
-| Read-only gallery                            | Yes    | Yes |
-| Stacked Photos                               | Yes    | Yes |
-| Tags                                         | No     | Yes |
-| Folder View                                  | Yes    | Yes |
+## Credits and licence
 
-## Translations
+Licensed under the [AGPL-3.0](LICENSE). This project is a modified version of the official Immich `v4.0.0` mobile
+app (also AGPL-3.0) and retains Immich's copyright notices.
 
-Read more about translations [here](https://docs.immich.app/developer/translations).
-
-<a href="https://hosted.weblate.org/engage/immich/">
-<img src="https://hosted.weblate.org/widget/immich/immich/multi-auto.svg" alt="Translation status" />
-</a>
-
-## Repository activity
-
-![Activities](https://repobeats.axiom.co/api/embed/9e86d9dc3ddd137161f2f6d2e758d7863b1789cb.svg "Repobeats analytics image")
-
-## Contributors
-
-<a href="https://github.com/immich-app/immich/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=immich-app/immich" width="100%"/>
-</a>
+The original resumable upload implementation is the work of **mertalev** in
+[immich-app/immich#22385](https://github.com/immich-app/immich/pull/22385) and
+[immich-app/immich#34070](https://github.com/immich-app/immich/pull/34070). Thanks to the Immich project and its
+contributors.

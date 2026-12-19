@@ -151,6 +151,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
         onProgress: _handleForegroundBackupProgress,
         onSuccess: _handleForegroundBackupSuccess,
         onError: _handleForegroundBackupError,
+        onDeferred: _handleForegroundBackupDeferred,
         onICloudProgress: _handleICloudProgress,
       ),
     );
@@ -160,7 +161,9 @@ class BackupNotifier extends StateNotifier<BackupState> {
     if (_cancelToken != null) {
       _logger.info("Foreground backup cancelled: $reason");
     }
-    _cancelToken?.complete();
+    if (_cancelToken != null && !_cancelToken!.isCompleted) {
+      _cancelToken!.complete();
+    }
     _cancelToken = null;
     _uploadSpeedManager.clear();
     state = state.copyWith(uploadItems: {}, iCloudDownloadProgress: {});
@@ -225,6 +228,12 @@ class BackupNotifier extends StateNotifier<BackupState> {
     Future.delayed(const Duration(milliseconds: 1000), () {
       _removeUploadItem(localAssetId);
     });
+  }
+
+  void _handleForegroundBackupDeferred(String localAssetId) {
+    _logger.info("Foreground backup deferred item $localAssetId; next run resumes it");
+    _uploadSpeedManager.removeTask(localAssetId);
+    _removeUploadItem(localAssetId);
   }
 
   void _handleForegroundBackupError(String localAssetId, String errorMessage) {

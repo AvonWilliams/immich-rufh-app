@@ -1,14 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: ✋ I have a question or need support
-    url: https://discord.immich.app
-    about: We use GitHub for tracking bugs, please check out our Discord channel for freaky fast support.
-  - name: 📷 My photo or video has a date, time, or timezone problem
-    url: https://github.com/immich-app/immich/discussions/12650
-    about: Upload a sample file to this discussion and we will take a look
-  - name: 🌟 Feature request
-    url: https://github.com/immich-app/immich/discussions/new?category=feature-request
-    about: Please use our GitHub Discussion for making feature requests.
-  - name: 🫣 I'm unsure where to go
-    url: https://discord.immich.app
-    about: If you are unsure where to go, then joining our Discord is recommended; Just ask!
+  - name: 💬 RUFH Immich questions and support (Discord)
+    url: https://discord.gg/Wk5yu89vD2
+    about: Ask questions about RUFH Immich, release verification, or testing the iOS pre-release builds.
+  - name: 🛡️ Report a security vulnerability in the RUFH app
+    url: https://github.com/AvonWilliams/immich-rufh-app/security/policy
+    about: Please report vulnerabilities privately, not in a public issue. Read SECURITY.md first.
+  - name: 🐛 Immich server, web, CLI, or official app bug
+    url: https://github.com/immich-app/immich/issues
+    about: This repository only ships the RUFH mobile app. Report bugs that also happen with an unmodified Immich server and the official Immich app upstream instead.
+  - name: 🗄️ Retired RUFH v37 server fork (Immich v3.4.3)
+    url: https://github.com/AvonWilliams/rufh-for-immich/issues
+    about: RUFH v37 is retired. Use its repository for the old server fork and its upgrade guide.

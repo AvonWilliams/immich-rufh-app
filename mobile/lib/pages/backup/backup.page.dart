@@ -10,6 +10,7 @@ import 'package:immich_mobile/extensions/build_context_extensions.dart';
 import 'package:immich_mobile/extensions/platform_extensions.dart';
 import 'package:immich_mobile/extensions/theme_extensions.dart';
 import 'package:immich_mobile/generated/translations.g.dart';
+import 'package:immich_mobile/pages/backup/upload_mode_section.dart';
 import 'package:immich_mobile/presentation/widgets/backup/backup_toggle_button.widget.dart';
 import 'package:immich_mobile/providers/background_sync.provider.dart';
 import 'package:immich_mobile/providers/backup/backup.provider.dart';
@@ -116,8 +117,11 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         ),
         actions: [
           IconButton(
-            onPressed: () {
-              unawaited(context.pushRoute(const BackupOptionsRoute()));
+            onPressed: () async {
+              await context.pushRoute(const BackupOptionsRoute());
+              if (mounted) {
+                setState(() {});
+              }
             },
             icon: const Icon(Icons.settings_outlined),
             tooltip: context.t.backup_options,
@@ -131,6 +135,9 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             child: ListView(
               children: [
                 const SizedBox(height: 8),
+                const V3ServerWarningBanner(),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4), child: UploadModeStatusLine()),
+                const SizedBox(height: 4),
                 const _BackupAlbumSelectionCard(),
                 if (selectedAlbum.isNotEmpty) ...[
                   const _TotalCard(),

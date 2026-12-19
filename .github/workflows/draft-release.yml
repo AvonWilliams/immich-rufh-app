@@ -14,6 +14,7 @@ env:
 
 jobs:
   tag:
+    if: github.repository == 'immich-app/immich'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -87,6 +88,7 @@ jobs:
           git push origin "${TAG}"
 
   build_mobile:
+    if: github.repository == 'immich-app/immich'
     uses: ./.github/workflows/build-mobile.yml
     needs: tag
     permissions:
@@ -114,6 +116,7 @@ jobs:
       rc: ${{ fromJSON(needs.tag.outputs.rc) }}
 
   draft_release:
+    if: github.repository == 'immich-app/immich'
     runs-on: ubuntu-latest
     needs: [tag, build_mobile]
     permissions: {}
@@ -186,6 +189,7 @@ jobs:
             *.apk
 
   publish:
+    if: github.repository == 'immich-app/immich'
     runs-on: ubuntu-latest
     needs: [tag, draft_release]
     environment: release

@@ -7,6 +7,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:immich_mobile/domain/models/asset/asset_metadata.model.dart';
 import 'package:immich_mobile/domain/models/asset/base_asset.model.dart' hide AssetVisibility;
 import 'package:immich_mobile/domain/services/asset.service.dart';
+import 'package:immich_mobile/domain/services/upload/rufh_protocol.dart';
+import 'package:immich_mobile/domain/services/upload/rufh_upload_router.dart';
 import 'package:immich_mobile/extensions/network_capability_extensions.dart';
 import 'package:immich_mobile/extensions/platform_extensions.dart';
 import 'package:immich_mobile/generated/translations.g.dart';
@@ -18,6 +20,7 @@ import 'package:immich_mobile/providers/infrastructure/asset.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/db.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/platform.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/storage.provider.dart';
+import 'package:immich_mobile/providers/infrastructure/upload.provider.dart';
 import 'package:immich_mobile/repositories/asset_media.repository.dart';
 import 'package:immich_mobile/repositories/upload.repository.dart';
 import 'package:logging/logging.dart';
@@ -30,9 +33,10 @@ class UploadCallbacks {
   final void Function(String id, String filename, int bytes, int totalBytes)? onProgress;
   final void Function(String localId, String remoteId)? onSuccess;
   final void Function(String id, String errorMessage)? onError;
+  final void Function(String localId)? onDeferred;
   final void Function(String id, double progress)? onICloudProgress;
 
-  const UploadCallbacks({this.onProgress, this.onSuccess, this.onError, this.onICloudProgress});
+  const UploadCallbacks({this.onProgress, this.onSuccess, this.onError, this.onDeferred, this.onICloudProgress});
 }
 
 final foregroundUploadServiceProvider = Provider((ref) {
@@ -44,6 +48,7 @@ final foregroundUploadServiceProvider = Provider((ref) {
     ref.watch(connectivityApiProvider),
     ref.watch(assetMediaRepositoryProvider),
     ref.watch(assetServiceProvider),
+    rufhRouter: ref.watch(rufhUploadRouterProvider),
   );
 });
 
@@ -59,8 +64,9 @@ class ForegroundUploadService {
     this._backupRepository,
     this._connectivityApi,
     this._assetMediaRepository,
-    this._assetService,
-  );
+    this._assetService, {
+    RufhUploadRouter? rufhRouter,
+  }) : _rufhRouter = rufhRouter ?? RufhUploadRouter.disabled();
 
   final UploadRepository _uploadRepository;
   final StorageRepository _storageRepository;
@@ -68,9 +74,9 @@ class ForegroundUploadService {
   final ConnectivityApi _connectivityApi;
   final AssetMediaRepository _assetMediaRepository;
   final AssetService _assetService;
+  final RufhUploadRouter _rufhRouter;
   final Logger _logger = Logger('ForegroundUploadService');
-
-  bool shouldAbortUpload = false;
+  final Set<_ForegroundUploadRun> _activeRuns = {};
 
   Future<({int total, int remainder, int processing})> getBackupCounts(String userId) {
     return _backupRepository.getAllCounts(userId);
@@ -91,38 +97,40 @@ class ForegroundUploadService {
     if (candidates.isEmpty) {
       return;
     }
+    await _rufhRouter.dropStaleReservations(_assetService);
+    final orderedCandidates = await _rufhRouter.orderCandidates(candidates);
 
     final networkCapabilities = await _connectivityApi.getCapabilities();
     final hasWifi = networkCapabilities.isUnmetered;
     _logger.info('Network capabilities: $networkCapabilities, hasWifi/isUnmetered: $hasWifi');
 
-    if (useSequentialUpload) {
-      await _uploadSequentially(items: candidates, cancelToken: cancelToken, hasWifi: hasWifi, callbacks: callbacks);
-    } else {
-      await _executeWithWorkerPool<LocalAsset>(
-        items: candidates,
-        cancelToken: cancelToken,
-        shouldSkip: (asset) {
-          final requireWifi = _shouldRequireWiFi(asset);
-          return requireWifi && !hasWifi;
-        },
-        processItem: (asset) => uploadSingleAsset(asset, cancelToken, callbacks: callbacks),
-      );
-    }
+    final run = _ForegroundUploadRun(cancelToken);
+    await _withRun(run, clearCache: true, () async {
+      if (useSequentialUpload) {
+        await _uploadSequentially(items: orderedCandidates, run: run, hasWifi: hasWifi, callbacks: callbacks);
+      } else {
+        await _executeWithWorkerPool<LocalAsset>(
+          items: orderedCandidates,
+          run: run,
+          shouldSkip: (asset) {
+            final requireWifi = _shouldRequireWiFi(asset);
+            return requireWifi && !hasWifi;
+          },
+          processItem: (asset) => _uploadAsset(asset, run, callbacks: callbacks),
+        );
+      }
+    });
   }
 
   /// Sequential upload - used for background isolate where concurrent HTTP clients may cause issues
   Future<void> _uploadSequentially({
     required List<LocalAsset> items,
-    required Completer<void> cancelToken,
+    required _ForegroundUploadRun run,
     required bool hasWifi,
     required UploadCallbacks callbacks,
   }) async {
-    await _storageRepository.clearCache();
-    shouldAbortUpload = false;
-
     for (final asset in items) {
-      if (shouldAbortUpload || cancelToken.isCompleted) {
+      if (run.aborted || run.token.isCompleted) {
         break;
       }
 
@@ -132,7 +140,7 @@ class ForegroundUploadService {
         continue;
       }
 
-      await uploadSingleAsset(asset, cancelToken, callbacks: callbacks);
+      await _uploadAsset(asset, run, callbacks: callbacks);
     }
   }
 
@@ -146,10 +154,15 @@ class ForegroundUploadService {
       return;
     }
 
-    await _executeWithWorkerPool<LocalAsset>(
-      items: localAssets,
-      cancelToken: cancelToken,
-      processItem: (asset) => uploadSingleAsset(asset, cancelToken, callbacks: callbacks),
+    final run = _ForegroundUploadRun(cancelToken);
+    await _withRun(
+      run,
+      clearCache: true,
+      () => _executeWithWorkerPool<LocalAsset>(
+        items: localAssets,
+        run: run,
+        processItem: (asset) => _uploadAsset(asset, run, callbacks: callbacks),
+      ),
     );
   }
 
@@ -164,55 +177,78 @@ class ForegroundUploadService {
     if (files.isEmpty) {
       return;
     }
-    await _executeWithWorkerPool<File>(
-      items: files,
-      cancelToken: cancelToken,
-      processItem: (file) async {
-        final fileId = p.hash(file.path).toString();
+    final run = _ForegroundUploadRun(cancelToken);
+    await _withRun(
+      run,
+      clearCache: true,
+      () => _executeWithWorkerPool<File>(
+        items: files,
+        run: run,
+        processItem: (file) async {
+          final fileId = p.hash(file.path).toString();
 
-        final result = await _uploadSingleFile(
-          file,
-          fileId: fileId,
-          cancelToken: cancelToken,
-          onProgress: (bytes, totalBytes) => onProgress?.call(fileId, bytes, totalBytes),
-        );
+          final result = await _uploadSingleFile(
+            file,
+            fileId: fileId,
+            cancelToken: run.token,
+            onProgress: (bytes, totalBytes) => onProgress?.call(fileId, bytes, totalBytes),
+          );
 
-        if (result.isSuccess) {
-          onSuccess?.call(fileId, result.remoteAssetId!);
-        } else if (!result.isCancelled && result.errorMessage != null) {
-          _logger.warning("Error(${result.statusCode}) uploading $fileId", result.error ?? result.errorMessage);
-          onError?.call(fileId, result.errorMessage!);
-        }
-      },
+          if (result.isSuccess) {
+            onSuccess?.call(fileId, result.remoteAssetId!);
+          } else if (result.isDeferred) {
+            _logger.info("Upload deferred for $fileId: ${sanitizeRufhDetail(result.errorMessage ?? '')}");
+            onError?.call(fileId, result.errorMessage ?? 'Upload deferred');
+          } else if (!result.isCancelled && result.errorMessage != null) {
+            _logger.warning(
+              "Error(${result.statusCode}) uploading $fileId: "
+              "${sanitizeRufhDetail((result.error ?? result.errorMessage).toString())}",
+            );
+            onError?.call(fileId, result.errorMessage!);
+          }
+        },
+      ),
     );
   }
 
   void cancel() {
-    shouldAbortUpload = true;
+    for (final run in _activeRuns.toList()) {
+      run.cancel();
+    }
+  }
+
+  Future<void> _withRun(_ForegroundUploadRun run, Future<void> Function() body, {bool clearCache = false}) async {
+    final shouldClearCache = clearCache && _activeRuns.isEmpty;
+    _activeRuns.add(run);
+    try {
+      if (shouldClearCache) {
+        await _storageRepository.clearCache();
+      }
+      await body();
+    } finally {
+      _activeRuns.remove(run);
+    }
   }
 
   /// Generic worker pool for concurrent uploads
   ///
   /// [items] - List of items to process
-  /// [cancelToken] - Token to cancel the operation
+  /// [run] - Run state and cancel token for the operation
   /// [processItem] - Function to process each item with an HTTP client
   /// [shouldSkip] - Optional function to skip items (e.g., WiFi requirement check)
   /// [concurrentWorkers] - Number of concurrent workers (default: 3)
   Future<void> _executeWithWorkerPool<T>({
     required List<T> items,
-    required Completer<void>? cancelToken,
+    required _ForegroundUploadRun run,
     required Future<void> Function(T item) processItem,
     bool Function(T item)? shouldSkip,
     int concurrentWorkers = 3,
   }) async {
-    await _storageRepository.clearCache();
-    shouldAbortUpload = false;
-
     int currentIndex = 0;
 
     Future<void> worker() async {
       while (true) {
-        if (shouldAbortUpload || (cancelToken != null && cancelToken.isCompleted)) {
+        if (run.aborted || run.token.isCompleted) {
           break;
         }
 
@@ -246,6 +282,12 @@ class ForegroundUploadService {
     Completer<void>? cancelToken, {
     required UploadCallbacks callbacks,
   }) async {
+    final run = _ForegroundUploadRun(cancelToken);
+    await _withRun(run, () => _uploadAsset(asset, run, callbacks: callbacks));
+  }
+
+  Future<void> _uploadAsset(LocalAsset asset, _ForegroundUploadRun run, {required UploadCallbacks callbacks}) async {
+    final cancelToken = run.token;
     final t = StaticTranslations.instance;
     final assetNotFoundOnDevice = CurrentPlatform.isAndroid
         ? t.asset_not_found_on_device_android
@@ -256,6 +298,7 @@ class ForegroundUploadService {
     try {
       final remoteId = (await _assetService.getLocalAsset(asset.id))?.remoteId;
       if (remoteId != null) {
+        await _rufhRouter.forgetAsset(asset.id);
         await _handleUploadSuccess(asset, remoteId, callbacks);
         return;
       }
@@ -269,7 +312,7 @@ class ForegroundUploadService {
       final isAvailableLocally = await _storageRepository.isAssetAvailableLocally(asset.id);
 
       if (!isAvailableLocally && CurrentPlatform.isIOS) {
-        _logger.info("Loading iCloud asset ${asset.id} - ${asset.name}");
+        _logger.info("Loading iCloud asset ${asset.id}");
 
         // Create progress handler for iCloud download
         PMProgressHandler? progressHandler;
@@ -287,6 +330,11 @@ class ForegroundUploadService {
               asset.id,
               progressHandler: progressHandler,
             );
+            if (livePhotoFile == null) {
+              _logger.warning("Failed to obtain motion part of the livePhoto from iCloud for ${asset.localId}");
+              callbacks.onError?.call(asset.localId!, assetNotFoundOnDevice);
+              return;
+            }
           }
         } finally {
           await progressSubscription.cancel();
@@ -295,7 +343,7 @@ class ForegroundUploadService {
         // Get files locally
         file = await _storageRepository.getFileForAsset(asset.id);
         if (file == null) {
-          _logger.warning("Failed to get file ${asset.id} - ${asset.name}");
+          _logger.warning("Failed to get file for ${asset.localId}");
           callbacks.onError?.call(asset.localId!, assetNotFoundOnDevice);
           return;
         }
@@ -304,14 +352,15 @@ class ForegroundUploadService {
         if (entity.isLivePhoto) {
           livePhotoFile = await _storageRepository.getMotionFileForAsset(asset);
           if (livePhotoFile == null) {
-            _logger.warning("Failed to obtain motion part of the livePhoto - ${asset.name}");
+            _logger.warning("Failed to obtain motion part of the livePhoto for ${asset.localId}");
             callbacks.onError?.call(asset.localId!, assetNotFoundOnDevice);
+            return;
           }
         }
       }
 
       if (file == null) {
-        _logger.warning("Failed to obtain file from iCloud for asset ${asset.id} - ${asset.name}");
+        _logger.warning("Failed to obtain file from iCloud for asset ${asset.localId}");
         callbacks.onError?.call(asset.localId!, t.asset_not_found_on_icloud);
         return;
       }
@@ -321,7 +370,7 @@ class ForegroundUploadService {
       final extension = p.extension(file.path).isNotEmpty ? p.extension(file.path) : p.extension(asset.name);
       final originalFileName = p.setExtension(fileName, extension);
       if (await _backupRepository.markIfUnsupported(asset.id, extension)) {
-        _logger.info("Skipping ${asset.id}, the server does not accept $originalFileName");
+        _logger.info("Skipping ${asset.id}, the server does not accept files of type $extension");
         callbacks.onError?.call(asset.localId!, t.unsupported_file_type(file: originalFileName, type: extension));
         return;
       }
@@ -339,20 +388,67 @@ class ForegroundUploadService {
         final livePhotoTitle = p.setExtension(originalFileName, p.extension(livePhotoFile.path));
 
         final onProgress = callbacks.onProgress;
-        final livePhotoResult = await _uploadRepository.uploadFile(
+        final motionFields = {...fields, 'visibility': AssetVisibility.hidden.toString()};
+        final livePhotoResult = await _rufhRouter.upload(
           file: livePhotoFile,
           originalFileName: livePhotoTitle,
-          // Visibility hidden on upload to prevent the server from running regular jobs on the live photo asset
-          fields: {...fields, 'visibility': AssetVisibility.hidden.toString()},
+          info: RufhUploadInfo(
+            deviceAssetId: asset.id,
+            reservationKey: '${asset.id}:livePhotoVideo',
+            fileCreatedAt: asset.createdAt,
+            fileModifiedAt: asset.updatedAt,
+            isFavorite: asset.isFavorite,
+            livePhotoVideoId: null,
+            iCloudId: null,
+            visibility: AssetVisibility.hidden.toString(),
+            metadata: null,
+            checksum: null,
+            reacquireFile: () => _storageRepository.getMotionFileForAsset(asset),
+          ),
           cancelToken: cancelToken,
           onProgress: onProgress != null
               ? (bytes, totalBytes) => onProgress(asset.localId!, livePhotoTitle, bytes, totalBytes)
               : null,
           logContext: 'livePhotoVideo[${asset.localId}]',
+          stock: (fallbackReason) => _uploadRepository.uploadFile(
+            file: livePhotoFile!,
+            originalFileName: livePhotoTitle,
+            fields: motionFields,
+            cancelToken: cancelToken,
+            onProgress: onProgress != null
+                ? (bytes, totalBytes) => onProgress(asset.localId!, livePhotoTitle, bytes, totalBytes)
+                : null,
+            logContext: 'livePhotoVideo[${asset.localId}]',
+          ),
         );
 
         if (livePhotoResult.isSuccess && livePhotoResult.remoteAssetId != null) {
           livePhotoVideoId = livePhotoResult.remoteAssetId;
+        } else if (livePhotoResult.isDeferred) {
+          _logger.info(
+            "Live Photo motion upload deferred for ${asset.localId}: "
+            "${sanitizeRufhDetail(livePhotoResult.errorMessage ?? '')}",
+          );
+          callbacks.onDeferred?.call(asset.localId!);
+          return;
+        } else if (livePhotoResult.isCancelled) {
+          run.abort();
+          return;
+        } else if (livePhotoResult.isQuotaExceeded || livePhotoResult.errorMessage == "Quota has been exceeded!") {
+          callbacks.onError?.call(asset.localId!, 'Quota has been exceeded!');
+          run.abort();
+          return;
+        } else if (livePhotoResult.errorMessage != null) {
+          _logger.severe(
+            () =>
+                "Error(${livePhotoResult.statusCode}) uploading Live Photo motion for ${asset.localId}: "
+                "${sanitizeRufhDetail(livePhotoResult.errorMessage!)}",
+          );
+          callbacks.onError?.call(asset.localId!, livePhotoResult.errorMessage!);
+          return;
+        } else {
+          callbacks.onError?.call(asset.localId!, 'Live Photo motion upload failed');
+          return;
         }
       }
 
@@ -360,9 +456,9 @@ class ForegroundUploadService {
         fields['livePhotoVideoId'] = livePhotoVideoId;
       }
 
-      // Add cloudId metadata only to the still image, not the motion video, becasue when the sync id happens, the motion video can get associated with the wrong still image.
+      final metadataItems = <RemoteAssetMetadataItem>[];
       if (CurrentPlatform.isIOS && asset.cloudId != null) {
-        fields['metadata'] = jsonEncode([
+        metadataItems.add(
           RemoteAssetMetadataItem(
             key: RemoteAssetMetadataKey.mobileApp,
             value: RemoteAssetMobileAppMetadata(
@@ -373,48 +469,73 @@ class ForegroundUploadService {
               longitude: asset.longitude?.toString(),
             ),
           ),
-        ]);
+        );
+        fields['metadata'] = jsonEncode(metadataItems);
       }
 
       final onProgress = callbacks.onProgress;
-      final result = await _uploadRepository.uploadFile(
+      final result = await _rufhRouter.upload(
         file: file,
         originalFileName: originalFileName,
-        fields: fields,
+        info: RufhUploadInfo(
+          deviceAssetId: asset.id,
+          fileCreatedAt: asset.createdAt,
+          fileModifiedAt: asset.updatedAt,
+          isFavorite: asset.isFavorite,
+          livePhotoVideoId: livePhotoVideoId,
+          iCloudId: asset.cloudId,
+          metadata: metadataItems.isEmpty ? null : metadataItems,
+          checksum: asset.checksum,
+          reacquireFile: () => _storageRepository.getFileForAsset(asset.id),
+        ),
         cancelToken: cancelToken,
         onProgress: onProgress != null
             ? (bytes, totalBytes) => onProgress(asset.localId!, originalFileName, bytes, totalBytes)
             : null,
         logContext: 'asset[${asset.localId}]',
+        stock: (fallbackReason) => _uploadRepository.uploadFile(
+          file: file!,
+          originalFileName: originalFileName,
+          fields: fields,
+          cancelToken: cancelToken,
+          onProgress: onProgress != null
+              ? (bytes, totalBytes) => onProgress(asset.localId!, originalFileName, bytes, totalBytes)
+              : null,
+          logContext: 'asset[${asset.localId}]',
+        ),
       );
 
       if (result.isSuccess && result.remoteAssetId != null) {
         await _handleUploadSuccess(asset, result.remoteAssetId!, callbacks);
+      } else if (result.isDeferred) {
+        _logger.info("Upload deferred for ${asset.localId}: ${sanitizeRufhDetail(result.errorMessage ?? '')}");
+        callbacks.onDeferred?.call(asset.localId!);
       } else if (result.isCancelled) {
-        shouldAbortUpload = true;
+        run.abort();
       } else if (result.errorMessage != null) {
         _logger.severe(
           () =>
-              "Error(${result.statusCode}) uploading ${asset.localId} | $originalFileName | Created on ${asset.createdAt}",
-          result.error ?? result.errorMessage,
+              "Error(${result.statusCode}) uploading ${asset.localId}: "
+              "${sanitizeRufhDetail((result.error ?? result.errorMessage).toString())}",
         );
 
         callbacks.onError?.call(asset.localId!, result.errorMessage!);
 
-        if (result.errorMessage == "Quota has been exceeded!") {
-          shouldAbortUpload = true;
+        if (result.isQuotaExceeded || result.errorMessage == "Quota has been exceeded!") {
+          run.abort();
         }
       }
     } catch (error, stackTrace) {
-      _logger.severe(() => "Error backup asset: $error", stackTrace);
-      callbacks.onError?.call(asset.localId!, error.toString());
+      final message = sanitizeRufhDetail(error.toString());
+      _logger.severe(() => "Error backup asset: $message", stackTrace);
+      callbacks.onError?.call(asset.localId!, message.isEmpty ? 'Upload failed' : message);
     } finally {
       if (Platform.isIOS) {
         try {
           await file?.delete();
           await livePhotoFile?.delete();
         } catch (error, stackTrace) {
-          _logger.severe(() => "ERROR deleting file: $error", stackTrace);
+          _logger.severe(() => "ERROR deleting file: ${sanitizeRufhDetail(error.toString())}", stackTrace);
         }
       }
     }
@@ -425,7 +546,7 @@ class ForegroundUploadService {
     try {
       await _assetService.stackEditedUpload(asset.localId!, remoteId, asset.checksum);
     } catch (error) {
-      _logger.warning("Failed to stack the upload of ${asset.localId}: $error");
+      _logger.warning("Failed to stack the upload of ${asset.localId}: ${sanitizeRufhDetail(error.toString())}");
     }
   }
 
@@ -449,16 +570,33 @@ class ForegroundUploadService {
         'duration': '0',
       };
 
-      return await _uploadRepository.uploadFile(
+      final onProgressCallback = onProgress;
+      return await _rufhRouter.upload(
         file: file,
         originalFileName: filename,
-        fields: fields,
+        info: RufhUploadInfo(
+          deviceAssetId: fileId,
+          fileCreatedAt: fileCreatedAt,
+          fileModifiedAt: fileModifiedAt,
+          isFavorite: false,
+          livePhotoVideoId: null,
+          iCloudId: null,
+        ),
         cancelToken: cancelToken,
         onProgress: onProgress,
         logContext: 'shareIntent[$fileId]',
+        stock: (fallbackReason) => _uploadRepository.uploadFile(
+          file: file,
+          originalFileName: filename,
+          fields: fields,
+          cancelToken: cancelToken,
+          onProgress: onProgressCallback,
+          logContext: 'shareIntent[$fileId]',
+        ),
       );
     } catch (e) {
-      return UploadResult.error(errorMessage: e.toString());
+      final message = sanitizeRufhDetail(e.toString());
+      return UploadResult.error(errorMessage: message.isEmpty ? 'Upload failed' : message);
     }
   }
 
@@ -471,5 +609,23 @@ class ForegroundUploadService {
       return false;
     }
     return true;
+  }
+}
+
+class _ForegroundUploadRun {
+  _ForegroundUploadRun(Completer<void>? token) : token = token ?? Completer<void>();
+
+  final Completer<void> token;
+  bool aborted = false;
+
+  void abort() {
+    aborted = true;
+  }
+
+  void cancel() {
+    aborted = true;
+    if (!token.isCompleted) {
+      token.complete();
+    }
   }
 }

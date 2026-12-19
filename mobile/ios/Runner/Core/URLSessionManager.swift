@@ -1,7 +1,8 @@
 import Foundation
 import native_video_player
 
-let CLIENT_CERT_LABEL = "app.alextran.immich.client_identity"
+// Own keychain label, so the fork and the official app cannot fight over one item.
+let CLIENT_CERT_LABEL = "app.alextran.immich.rufh.client_identity"
 let HEADERS_KEY = "immich.request_headers"
 let SERVER_URLS_KEY = "immich.server_urls"
 let APP_GROUP = Bundle.main.object(forInfoDictionaryKey: "AppGroupId") as! String
@@ -38,6 +39,7 @@ class URLSessionManager: NSObject {
   static let shared = URLSessionManager()
 
   private(set) var session: URLSession
+  private(set) var uploadSession: URLSession
   let delegate: URLSessionManagerDelegate
   private static let cacheDir: URL = {
     let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)
@@ -64,9 +66,14 @@ class URLSessionManager: NSObject {
     Unmanaged.passUnretained(session).toOpaque()
   }
 
+  var uploadSessionPointer: UnsafeMutableRawPointer {
+    Unmanaged.passUnretained(uploadSession).toOpaque()
+  }
+
   private override init() {
     delegate = URLSessionManagerDelegate()
     session = Self.buildSession(delegate: delegate)
+    uploadSession = Self.buildUploadSession(delegate: delegate)
     super.init()
     Self.serverUrls = UserDefaults.group.stringArray(forKey: SERVER_URLS_KEY) ?? []
     NotificationCenter.default.addObserver(
@@ -79,6 +86,7 @@ class URLSessionManager: NSObject {
 
   func recreateSession() {
     session = Self.buildSession(delegate: delegate)
+    uploadSession = Self.buildUploadSession(delegate: delegate)
   }
 
   static func setServerUrls(_ urls: [String]) {
@@ -153,16 +161,37 @@ class URLSessionManager: NSObject {
     }
   }
 
-  private static func buildSession(delegate: URLSessionManagerDelegate) -> URLSession {
-    let config = URLSessionConfiguration.default
+  static func isConfiguredServerHost(_ host: String) -> Bool {
+    let serverUrls = UserDefaults.group.stringArray(forKey: SERVER_URLS_KEY) ?? []
+    let normalizedHost = host.lowercased()
+    return serverUrls.contains { urlString in
+      URL(string: urlString)?.host?.lowercased() == normalizedHost
+    }
+  }
+
+  static func applySharedConfiguration(to config: URLSessionConfiguration) {
     config.urlCache = urlCache
     config.httpCookieStorage = cookieStorage
     config.httpMaximumConnectionsPerHost = 64
-    config.timeoutIntervalForRequest = 60
 
     var headers = UserDefaults.group.dictionary(forKey: HEADERS_KEY) as? [String: String] ?? [:]
     headers["User-Agent"] = headers["User-Agent"] ?? userAgent
     config.httpAdditionalHeaders = headers
+  }
+
+  private static func buildSession(delegate: URLSessionManagerDelegate) -> URLSession {
+    let config = URLSessionConfiguration.default
+    applySharedConfiguration(to: config)
+    config.timeoutIntervalForRequest = 60
+
+    return URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
+  }
+
+  private static func buildUploadSession(delegate: URLSessionManagerDelegate) -> URLSession {
+    let config = URLSessionConfiguration.default
+    applySharedConfiguration(to: config)
+    config.timeoutIntervalForRequest = 600
+    config.timeoutIntervalForResource = 600
 
     return URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
   }
@@ -211,6 +240,12 @@ private extension URLSessionConfiguration {
   }
 }
 
+// Dedicated long-timeout upload session pointer, looked up from Dart via DynamicLibrary.process().
+@_cdecl("immich_upload_session_pointer")
+func immichUploadSessionPointer() -> Int64 {
+  Int64(Int(bitPattern: URLSessionManager.shared.uploadSessionPointer))
+}
+
 class URLSessionManagerDelegate: NSObject, URLSessionTaskDelegate, URLSessionWebSocketDelegate {
   func urlSession(
     _ session: URLSession,
@@ -236,7 +271,12 @@ class URLSessionManagerDelegate: NSObject, URLSessionTaskDelegate, URLSessionWeb
     task: URLSessionTask? = nil
   ) {
     switch challenge.protectionSpace.authenticationMethod {
-    case NSURLAuthenticationMethodClientCertificate: handleClientCertificate(session, completion: completionHandler)
+    case NSURLAuthenticationMethodClientCertificate:
+      if URLSessionManager.isConfiguredServerHost(challenge.protectionSpace.host) {
+        handleClientCertificate(session, completion: completionHandler)
+      } else {
+        completionHandler(.performDefaultHandling, nil)
+      }
     case NSURLAuthenticationMethodHTTPBasic: handleBasicAuth(session, task: task, completion: completionHandler)
     default: completionHandler(.performDefaultHandling, nil)
     }

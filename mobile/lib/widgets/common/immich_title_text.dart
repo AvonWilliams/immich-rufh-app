@@ -12,7 +12,6 @@ class ImmichTitleText extends StatelessWidget {
       image: AssetImage(context.isDarkTheme ? 'assets/immich-text-dark.png' : 'assets/immich-text-light.png'),
       width: fontSize * 4,
       filterQuality: FilterQuality.high,
-      color: context.primaryColor,
     );
   }
 }

@@ -13,6 +13,13 @@ if (keystorePropertiesFile.exists()) {
   keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
+def releaseKeystoreFile = file("../key.jks")
+if (!releaseKeystoreFile.exists() && keystoreProperties['storeFile']) {
+  releaseKeystoreFile = rootProject.file(keystoreProperties['storeFile'])
+}
+def hasReleaseKeystore = releaseKeystoreFile.exists() && releaseKeystoreFile.length() > 0
+def allowDebugReleaseSigning = project.hasProperty("rufhAllowDebugReleaseSigning") || System.getenv("RUFH_ALLOW_DEBUG_RELEASE_SIGNING") == "true"
+
 android {
   compileSdk = flutter.compileSdkVersion
   ndkVersion = flutter.ndkVersion
@@ -53,7 +60,7 @@ android {
 
       keyAlias keyAliasVal ?: keystoreProperties['keyAlias']
       keyPassword keyPasswordVal ?: keystoreProperties['keyPassword']
-      storeFile file("../key.jks").exists() ? file("../key.jks") : file(keystoreProperties['storeFile'] ?: '../key.jks')
+      storeFile releaseKeystoreFile
       storePassword storePasswordVal ?: keystoreProperties['storePassword']
     }
   }
@@ -65,20 +72,39 @@ android {
     }
 
     release {
-      def hasKeystore = file("../key.jks").exists() && file("../key.jks").length() > 0
-      signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
+      if (hasReleaseKeystore) {
+        signingConfig signingConfigs.release
+      } else if (allowDebugReleaseSigning) {
+        signingConfig signingConfigs.debug
+      }
       proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
 
       def prNumber = System.getenv("PR_NUMBER")
       if (prNumber) {
         applicationIdSuffix ".pr${prNumber}"
         versionNameSuffix "-pr${prNumber}"
-        resValue "string", "app_name", "Immich PR ${prNumber}"
+        resValue "string", "app_name", "RUFH Immich PR ${prNumber}"
       }
     }
   }
   namespace 'app.alextran.immich'
 }
+
+// Never silently sign a release build with the debug key. Debug builds stay unaffected when no keystore exists.
+gradle.taskGraph.whenReady { taskGraph ->
+  if (hasReleaseKeystore || allowDebugReleaseSigning) {
+    return
+  }
+  def releaseTask = taskGraph.allTasks.any { task ->
+    def name = task.name.toLowerCase()
+    name.contains("release") && (name.startsWith("assemble") || name.startsWith("bundle") ||
+        name.startsWith("package") || name.startsWith("sign") || name.startsWith("install"))
+  } || gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }
+  if (releaseTask) {
+    throw new GradleException("Release signing keystore not found at ${releaseKeystoreFile}. Provide mobile/android/key.jks or key.properties storeFile (or pass -PrufhAllowDebugReleaseSigning=true for local unsigned/debug-signed testing).")
+  }
+}
+apply from: 'rufh.gradle'
 
 flutter {
   source '../..'

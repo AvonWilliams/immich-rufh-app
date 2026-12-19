@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -8,6 +7,7 @@ import 'package:immich_mobile/extensions/build_context_extensions.dart';
 import 'package:immich_mobile/generated/translations.g.dart';
 import 'package:immich_mobile/models/server_info/server_info.model.dart';
 import 'package:immich_mobile/providers/server_info.provider.dart';
+import 'package:immich_mobile/utils/external_url.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 class ServerUpdateNotification extends HookConsumerWidget {
@@ -22,20 +22,14 @@ class ServerUpdateNotification extends HookConsumerWidget {
         ? context.primaryColor.withAlpha(55)
         : context.primaryColor.withAlpha(25);
     Future<void> openUpdateLink() {
-      String url;
-      if (serverInfoState.versionStatus == VersionStatus.serverOutOfDate) {
-        url = kImmichLatestRelease;
-      } else {
-        if (Platform.isIOS) {
-          url = kImmichAppStoreLink;
-        } else if (Platform.isAndroid) {
-          url = kImmichPlayStoreLink;
-        } else {
-          // Fallback to latest release for other/unknown platforms
-          url = kImmichLatestRelease;
-        }
+      if (serverInfoState.versionStatus != VersionStatus.serverOutOfDate) {
+        return Future<void>.value();
       }
-
+      const url = kImmichLatestRelease;
+      final parsed = Uri.tryParse(url);
+      if (parsed == null || !isSafeExternalUrl(parsed)) {
+        return Future<void>.value();
+      }
       return launchUrlString(url, mode: LaunchMode.externalApplication);
     }
 
@@ -65,8 +59,7 @@ class ServerUpdateNotification extends HookConsumerWidget {
                 style: context.textTheme.labelLarge,
               ),
             ),
-            if (serverInfoState.versionStatus == VersionStatus.serverOutOfDate ||
-                serverInfoState.versionStatus == VersionStatus.clientOutOfDate) ...[
+            if (serverInfoState.versionStatus == VersionStatus.serverOutOfDate) ...[
               const SizedBox(width: 8),
               TextButton(
                 onPressed: () => unawaited(openUpdateLink()),
@@ -75,9 +68,7 @@ class ServerUpdateNotification extends HookConsumerWidget {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: serverInfoState.versionStatus == VersionStatus.clientOutOfDate
-                    ? Text(context.t.action_common_update)
-                    : Text(context.t.view),
+                child: Text(context.t.view),
               ),
             ],
           ],

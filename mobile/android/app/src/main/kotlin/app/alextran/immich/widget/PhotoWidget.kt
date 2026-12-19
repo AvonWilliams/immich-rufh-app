@@ -49,8 +49,10 @@ class PhotoWidget : GlanceAppWidget() {
           .fillMaxSize()
           .background(GlanceTheme.colors.background)
           .clickable {
-            val intent = Intent(Intent.ACTION_VIEW, deeplinkURL ?: "immich://".toUri())
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            val intent = Intent(Intent.ACTION_VIEW, deeplinkURL ?: "immich://".toUri()).apply {
+              setPackage(context.packageName)
+              flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
             context.startActivity(intent)
           }
       ) {

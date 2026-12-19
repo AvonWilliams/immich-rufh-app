@@ -1,0 +1,223 @@
+name: RUFH release
+
+# A tag rufh-v<number> is a stable release; rufh-rc<number> (-<number>) is a release candidate; any other rufh-* tag is
+# rejected by the tag check. On a tag push the app's checks run on that commit, then the Android release APK is built,
+# signed and inspected, build provenance is attested for public repositories, and the APK and notes go into a draft
+# release. The draft is published by hand.
+on:
+  push:
+    tags: ['rufh-v*', 'rufh-rc*']
+
+# No workflow-wide token rights; each job asks for what it needs
+permissions: {}
+
+concurrency:
+  group: rufh-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tag-check:
+    name: Check the tag name
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check the tag name
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$REF_NAME" =~ ^rufh-(v[0-9]+|rc[0-9]+(-[0-9]+)?)$ ]]; then
+            echo "$REF_NAME is not a release tag (rufh-v<number>) or release candidate (rufh-rc<number>[-<number>])"
+            exit 1
+          fi
+
+  app-ci:
+    name: App tests
+    needs: tag-check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/rufh-app-ci.yml
+
+  # The Android app, built once from this commit and signed with the fork's release key only after the app's checks
+  # pass. The signing secrets are confined to this tag-triggered workflow.
+  apk:
+    name: Build and sign the Android app
+    needs: app-ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.apk.outputs.name }}
+      sha256: ${{ steps.apk.outputs.sha256 }}
+    steps:
+      # The release build of the app needs more disk than the standard runner has free: a run stopped with "No space left
+      # on device". Remove preinstalled toolchains, tools and images this job does not use (the Android SDK and Java
+      # stay), and let Gradle run one task at a time (set for the runner's user, so the app's own Gradle settings stay
+      # as they are).
+      - name: Make room for the build
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby \
+            /usr/local/share/powershell /usr/local/share/chromium /opt/microsoft /opt/google /opt/az /usr/local/julia*
+          docker image prune --all --force > /dev/null
+          mkdir -p ~/.gradle
+          printf 'org.gradle.parallel=false\norg.gradle.workers.max=1\n' >> ~/.gradle/gradle.properties
+          df -h /
+          free -m
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: immich-app/devtools/actions/use-mise@e92a4508ccceb1df90266909c3d6a11346af1ca3 # use-mise-action-v3.2.5
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          working_directory: ./mobile
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: ''
+
+      - name: Install dependencies
+        run: mise //mobile:install:ci
+
+      - name: Perform codegen
+        run: mise //mobile:codegen
+
+      # The keystore and its password are repository secrets; nothing of them is printed.
+      - name: Write the signing key
+        working-directory: ./mobile/android
+        env:
+          KEYSTORE: ${{ secrets.RUFH_ANDROID_KEYSTORE }}
+          KEY_ALIAS: ${{ secrets.RUFH_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RUFH_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "The repository secrets RUFH_ANDROID_KEYSTORE, RUFH_ANDROID_KEY_ALIAS and RUFH_ANDROID_KEYSTORE_PASSWORD are needed"
+            exit 1
+          fi
+          umask 077
+          rm -f key.properties
+          printf '%s' "$KEYSTORE" | base64 -d > key.jks
+
+      - name: Build the release APK
+        working-directory: ./mobile
+        env:
+          ALIAS: ${{ secrets.RUFH_ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.RUFH_ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.RUFH_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mise exec -- flutter build apk --release
+          df -h /
+
+      # Only an APK signed with the fork's release key installs over an existing RUFH Immich.
+      - name: Check the signing certificate and name the APK
+        id: apk
+        env:
+          EXPECTED: 4B0475FF85A383E6F5F339E5BB9B5D67480F763D22527FA4531FCE381AADEB82
+          TAG: ${{ github.ref_name }}
+        run: |
+          apk=mobile/build/app/outputs/flutter-apk/app-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          # The digest line's prefix differs between build-tools versions; take the 64 hex digits after it
+          got=$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: *\([0-9A-Fa-f:]*\).*/\1/p' | head -1 | tr -d ':' | tr 'a-f' 'A-F')
+          if [ "$got" != "$EXPECTED" ]; then
+            echo "The APK is signed with $got, not with the fork's release key"
+            exit 1
+          fi
+          version=$(sed -n 's/^version: *//p' mobile/pubspec.yaml | head -1 | tr '+' '-')
+          name="rufh-immich-$version-$TAG.apk"
+          mkdir dist
+          cp "$apk" "dist/$name"
+          (cd dist && sha256sum "$name" > "$name.sha256")
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(cut -d' ' -f1 "dist/$name.sha256")" >> "$GITHUB_OUTPUT"
+
+      # Remove the signing material whatever happened above.
+      - name: Remove the signing key
+        if: always()
+        run: rm -f mobile/android/key.jks mobile/android/key.properties
+
+      # Inspect the built artifact itself (package, versionCode, launcher label, signing certificate, not debuggable,
+      # ABIs, native libraries, size and checksum) before it can reach a release.
+      - name: Check the release APK artifact
+        env:
+          APK_NAME: ${{ steps.apk.outputs.name }}
+        run: |
+          version_code=$(sed -n 's/^version: [0-9.]*+//p' mobile/pubspec.yaml | head -1)
+          .github/scripts/rufh-apk-check.sh "dist/$APK_NAME" "$version_code" "dist/$APK_NAME.sha256"
+
+      - name: Keep the APK for the release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk
+          path: dist/
+          if-no-files-found: error
+
+  # Attest how the APK was built, in a job that runs no build step. GitHub offers attestations to public repositories
+  # only. Immich does not use this action; it is pinned to its release commit.
+  attest:
+    name: Attest the release APK
+    needs: apk
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+      contents: read
+    steps:
+      - name: Attest how the APK was built
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ needs.apk.outputs.name }}
+          subject-digest: sha256:${{ needs.apk.outputs.sha256 }}
+
+  # A draft release with the APK and the notes from rufh/RELEASE-NOTES.md. It is published by hand.
+  draft-release:
+    name: Draft the release
+    needs: [apk, attest]
+    if: always() && needs.apk.result == 'success' && (needs.attest.result == 'success' || needs.attest.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+          path: dist
+
+      - name: Write the notes
+        env:
+          APK: ${{ needs.apk.outputs.name }}
+        run: |
+          if [ ! -f "dist/$APK" ] || [ ! -f "dist/$APK.sha256" ]; then
+            echo "Release artifact missing from dist/: $APK"
+            exit 1
+          fi
+          sha256=$(cut -d' ' -f1 "dist/$APK.sha256")
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          sed -e "s|{{TAG}}|$GITHUB_REF_NAME|g" -e "s|{{COMMIT}}|$GITHUB_SHA|g" \
+            -e "s|{{APK}}|$APK|g" -e "s|{{APK_SHA256}}|$sha256|g" \
+            -e "s|{{RUN_URL}}|$run_url|g" rufh/RELEASE-NOTES.md > notes.md
+          if grep -n '{{' notes.md; then
+            echo "rufh/RELEASE-NOTES.md has a placeholder this workflow does not fill"
+            exit 1
+          fi
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A release candidate is a pre-release; a rufh-v<number> tag is a stable release.
+          flags=()
+          case "$GITHUB_REF_NAME" in rufh-v*) ;; *) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag "${flags[@]}" \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md dist/*

@@ -1,0 +1,127 @@
+name: RUFH App CI
+
+# Upstream's test.yml needs secrets of the immich-app organisation, so it cannot run in this repository. This is
+# upstream's mobile-unit-tests job with the default GITHUB_TOKEN, plus checks that keep the fork's CI, helper scripts
+# and untouched server tree honest. The signed release APK is built only by the tag-triggered rufh-release.yml.
+on:
+  push:
+    branches: ['main']
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+# No workflow-wide token rights; each job asks for what it needs
+permissions: {}
+
+concurrency:
+  group: rufh-app-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rufh-hygiene:
+    name: RUFH workflow hygiene
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Every action of the fork's own workflows must be pinned to a full commit SHA, or be a local workflow.
+      - name: Check that the fork workflows pin their actions
+        run: |
+          unpinned=$(grep -nE '^\s*(-\s*)?uses:\s' .github/workflows/rufh-*.yml | grep -vE 'uses:\s+(\./|[^@]+@[0-9a-f]{40}(\s|$))' || true)
+          if [ -n "$unpinned" ]; then
+            echo "Actions not pinned to a commit SHA:"
+            echo "$unpinned"
+            exit 1
+          fi
+
+      # Parse every fork workflow as valid YAML.
+      - name: Check that the fork workflows parse as YAML
+        run: python3 -c 'import glob, yaml; [yaml.safe_load(open(p, encoding="utf-8")) for p in sorted(glob.glob(".github/workflows/rufh-*.yml"))]'
+
+      # Syntax-check and lint the fork's CI helper scripts.
+      - name: Check the fork scripts
+        run: |
+          bash -n .github/scripts/rufh-*.sh
+          shellcheck -S warning .github/scripts/rufh-*.sh
+
+      # The server stays stock Immich v4.0.0: this fork only changes the mobile app.
+      - name: Check that server/ is untouched compared to v4.0.0
+        run: |
+          base=v4.0.0
+          if ! git rev-parse -q --verify "refs/tags/$base^{commit}" >/dev/null; then
+            git fetch --no-tags --depth=1 https://github.com/immich-app/immich.git "refs/tags/$base:refs/tags/$base"
+          fi
+          if ! git diff --quiet "$base" HEAD -- server/; then
+            echo "server/ differs from upstream $base:"
+            git diff --stat "$base" HEAD -- server/
+            exit 1
+          fi
+          echo "server/ is identical to upstream $base"
+
+  mobile-unit-tests:
+    name: Unit Test Mobile
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore Rust Cache
+        id: cache-rust-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: mobile-rust-${{ runner.os }}-${{ hashFiles('native/crates/native_core_ffi/rust-toolchain.toml', 'mise.lock', 'native/Cargo.lock') }}
+          restore-keys: |
+            mobile-rust-${{ runner.os }}-
+
+      - name: Setup Mise
+        uses: immich-app/devtools/actions/use-mise@e92a4508ccceb1df90266909c3d6a11346af1ca3 # use-mise-action-v3.2.5
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          working_directory: ./mobile
+
+      - name: Install dependencies
+        run: mise //mobile:install:ci
+
+      - name: Perform codegen
+        run: mise //mobile:codegen
+
+      # A format check that rewrites nothing, and the analyzer, before the long test step.
+      # Not upstream's `mise //mobile:format` (it rewrites files) or `mise //mobile:analyze` (it needs DCM, a paid tool).
+      - name: Check formatting
+        working-directory: ./mobile
+        run: mise exec -- dart format --output=none --set-exit-if-changed $(find lib -name '*.dart' -not \( -name '*.g.dart' -o -name '*.drift.dart' -o -name '*.gr.dart' -o -name '*.freezed.dart' \))
+
+      - name: Analyze
+        working-directory: ./mobile
+        run: mise exec -- flutter analyze
+
+      - name: Run tests
+        run: mise //mobile:test
+
+      - name: Save Rust Cache
+        id: cache-rust-save
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_name == github.event.repository.default_branch
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ steps.cache-rust-restore.outputs.cache-primary-key }}

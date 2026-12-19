@@ -12,6 +12,7 @@ import 'package:immich_mobile/domain/services/local_sync.service.dart';
 import 'package:immich_mobile/domain/services/log.service.dart';
 import 'package:immich_mobile/domain/services/sync_linked_album.service.dart';
 import 'package:immich_mobile/domain/services/sync_stream.service.dart';
+import 'package:immich_mobile/domain/services/upload/upload_capability.service.dart';
 // ignore: library_prefixes
 import 'package:immich_mobile/entities/store.entity.dart' as dbStore;
 import 'package:immich_mobile/extensions/platform_extensions.dart';
@@ -22,6 +23,7 @@ import 'package:immich_mobile/providers/backup/backup.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/cancel.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/platform.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/sync.provider.dart';
+import 'package:immich_mobile/providers/infrastructure/upload.provider.dart';
 import 'package:immich_mobile/providers/user.provider.dart';
 import 'package:immich_mobile/services/api.service.dart';
 import 'package:immich_mobile/services/auth.service.dart';
@@ -114,6 +116,7 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
       );
 
       configureFileDownloaderNotifications();
+      await UploadCapabilityService().detect();
 
       // Notify the host that the background worker service has been initialized and is ready to use
       unawaited(_backgroundHostApi.onInitialized());
@@ -269,6 +272,13 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
       await Future.wait([LogService.I.dispose(), dbStore.Store.dispose()]);
       await _dataController.close();
 
+      if (_ref != null && _ref!.exists(rufhDriftProvider)) {
+        try {
+          await _ref!.read(rufhDriftProvider).close();
+        } catch (error, stack) {
+          dPrint(() => 'Failed to close RUFH database: $error with stack: $stack');
+        }
+      }
       _ref?.dispose();
       _ref = null;
     } catch (error, stack) {
@@ -317,6 +327,7 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
             }
           },
           onError: (_, _) => failed += 1,
+          onDeferred: (_) => failed += 1,
         ),
         useSequentialUpload: true,
       );

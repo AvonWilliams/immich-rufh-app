@@ -11,6 +11,8 @@ enum StoreKey<T> {
   serverUrl<String>._(10),
   accessToken<String>._(11),
   serverEndpoint<String>._(12),
+  uploadCapability<String>._(1142),
+  forceStandardUploads<bool>._(1143),
   advancedTroubleshooting<bool>._(114),
   enableHapticFeedback<bool>._(126),
 

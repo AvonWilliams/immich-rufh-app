@@ -5,6 +5,7 @@ import 'package:immich_mobile/constants/constants.dart';
 import 'package:immich_mobile/data/store/passkey.dart';
 import 'package:immich_mobile/domain/models/store.model.dart';
 import 'package:immich_mobile/domain/models/user.model.dart';
+import 'package:immich_mobile/domain/services/upload/upload_capability.service.dart';
 import 'package:immich_mobile/domain/services/user.service.dart';
 import 'package:immich_mobile/entities/store.entity.dart';
 import 'package:immich_mobile/models/auth/auth_state.model.dart';
@@ -99,9 +100,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _secureStorageService.delete(kSecuredPinCode);
       await _widgetService.clearCredentials();
 
-      await _authService.logout();
-      await _ref.read(backgroundUploadServiceProvider).cancel();
       _ref.read(foregroundUploadServiceProvider).cancel();
+      await _ref.read(backgroundUploadServiceProvider).cancel();
+      await _authService.logout();
     } finally {
       await _cleanUp();
     }
@@ -134,6 +135,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<bool> saveAuthInfo({required String accessToken}) async {
     await Store.put(StoreKey.accessToken, accessToken);
     await _apiService.updateHeaders();
+    await UploadCapabilityService().detect(skipIfJustRevalidated: true);
 
     final serverEndpoint = Store.get(StoreKey.serverEndpoint);
     final headerMap = _ref.read(appConfigProvider).network.customHeaders;

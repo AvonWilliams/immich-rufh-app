@@ -1,0 +1,15 @@
+// RUFH for Immich: the fork's signing identity. Immich's Signing.xcconfig includes this file last, so these values
+// replace its own and Immich's file stays unchanged. Immich keeps this name for a per-developer override and ignores it
+// in git; the fork tracks it. A developer who needs other values edits them here.
+
+// No team by default, so unsigned builds never inherit upstream's team. Set your own team id to sign locally.
+IMMICH_TEAM_ID =
+
+// The fork's own root id, so the app installs next to the official app.
+IMMICH_BUNDLE_ID_PROD = app.alextran.immich.rufh
+
+// Kept under the fork's root id; debug becomes app.alextran.immich.rufh.debug.
+IMMICH_BUNDLE_ID_DEV = app.alextran.immich.rufh
+
+// A group the fork's own team owns; the upstream group cannot be provisioned for it.
+IMMICH_GROUP_ID = group.app.immich.rufh.share

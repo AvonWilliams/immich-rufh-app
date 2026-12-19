@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:http/http.dart';
 import 'package:immich_mobile/domain/models/store.model.dart';
+import 'package:immich_mobile/domain/services/upload/upload_capability.service.dart';
 import 'package:immich_mobile/entities/store.entity.dart';
 import 'package:immich_mobile/infrastructure/repositories/network.repository.dart';
 import 'package:immich_mobile/infrastructure/repositories/settings.repository.dart';
@@ -87,9 +88,13 @@ class ApiService {
   Future<String> resolveAndSetEndpoint(String serverUrl) async {
     final endpoint = await resolveEndpoint(serverUrl);
     setEndpoint(endpoint);
+    final previousEndpoint = Store.tryGet(StoreKey.serverEndpoint);
 
     // Save in local database for next startup
     await Store.put(StoreKey.serverEndpoint, endpoint);
+    if (previousEndpoint != endpoint) {
+      await UploadCapabilityService().revalidateAfterEndpointChange(previousEndpoint ?? '');
+    }
     return endpoint;
   }
 
