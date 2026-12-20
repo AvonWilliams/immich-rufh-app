@@ -9,6 +9,6 @@ contact_links:
   - name: 🐛 Immich server, web, CLI, or official app bug
     url: https://github.com/immich-app/immich/issues
     about: This repository only ships the RUFH mobile app. Report bugs that also happen with an unmodified Immich server and the official Immich app upstream instead.
-  - name: 🗄️ Retired RUFH v37 server fork (Immich v3.4.3)
-    url: https://github.com/AvonWilliams/rufh-for-immich/issues
-    about: RUFH v37 is retired. Use its repository for the old server fork and its upgrade guide.
+  - name: 🗄️ Upgrading from the retired RUFH v37 server fork
+    url: https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/UPGRADING-FROM-V37.md
+    about: The old rufh-for-immich repository is retired and archived. Read the v37 → v4 rollback/upgrade guide for moving to the stock Immich v4 server and the RUFH mobile app.

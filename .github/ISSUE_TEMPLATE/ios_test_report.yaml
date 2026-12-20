@@ -1,0 +1,83 @@
+name: "iOS pre-release test report"
+description: "Share test results from an experimental ios-rufh-* pre-release build (physical iPhone or Simulator)"
+labels: ["ios-prerelease"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## iOS pre-release builds are experimental
+
+        - `ios-rufh-*` builds are experimental pre-release builds. CI tests them on the iOS Simulator only; physical-device behavior may still have rough edges.
+        - Background uploads on iOS use the standard `/api/assets` endpoint (not resumable `/api/uploads`).
+        - Never post secrets, API keys, passwords, or private URLs you don't want public. Redact logs before pasting.
+        - Security vulnerabilities must be reported privately via [SECURITY.md](https://github.com/AvonWilliams/immich-rufh-app/blob/main/SECURITY.md), never in a public issue.
+
+  - type: dropdown
+    id: build_file
+    attributes:
+      label: Build file
+      options:
+        - Device .ipa (unsigned, self-signed / sideloaded)
+        - Simulator .zip
+    validations:
+      required: true
+
+  - type: input
+    id: release_tag
+    attributes:
+      label: Release tag
+      placeholder: ios-rufh-v1-rc1
+    validations:
+      required: true
+
+  - type: input
+    id: signing_method
+    attributes:
+      label: Signing / sideloading method (if device .ipa)
+      placeholder: Xcode / Apple Developer account, AltStore, SideStore, Sideloadly
+    validations:
+      required: false
+
+  - type: input
+    id: device_os
+    attributes:
+      label: Device & iOS version
+      placeholder: iPhone 15, iOS 18.2 (or Xcode Simulator iPhone 16)
+    validations:
+      required: true
+
+  - type: input
+    id: server_proxy
+    attributes:
+      label: Stock Immich server version & reverse proxy
+      placeholder: Immich v4.0.0 behind Cloudflare Tunnel
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scenarios
+    attributes:
+      label: What you tested (check all that apply)
+      options:
+        - label: Install & sign-in alongside official Immich app
+        - label: Foreground photo upload (/api/uploads)
+        - label: Foreground large video (> 100 MiB) behind proxy
+        - label: Interrupt & resume (airplane mode / force quit)
+        - label: Live Photo / iOS metadata
+        - label: iCloud Photos download + upload
+        - label: Background upload (standard /api/assets)
+
+  - type: textarea
+    id: results
+    attributes:
+      label: What worked & any issues hit
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (redacted, optional)
+      render: text
+    validations:
+      required: false
