@@ -8,8 +8,7 @@ See also: [README](../README.md) · [Upgrading from rufh-v37](UPGRADING-FROM-V37
 
 ## Android installation
 
-- **Where to download:** the APK from [GitHub Releases](https://github.com/AvonWilliams/immich-rufh-app/releases)
-  (or with [Obtainium](https://github.com/ImranR98/Obtainium) once releases are published).
+- **Where to download:** the APK from [GitHub Releases](https://github.com/AvonWilliams/immich-rufh-app/releases).
 - **Requirements:** Android 8.0 or newer (minSdk 26).
 - **Side-by-side install:** package id `app.alextran.immich.rufh` with launcher name **RUFH Immich**. It installs
   beside the official Immich app (`app.alextran.immich`) with its own data.
@@ -17,6 +16,17 @@ See also: [README](../README.md) · [Upgrading from rufh-v37](UPGRADING-FROM-V37
   APK installs in place over the retired RUFH v37 app and keeps its local app data.
 - **Do not run two backups at once.** If you keep both the official Immich app and RUFH Immich installed, disable
   automatic backup in one of them so they do not upload the same files simultaneously.
+
+### Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) can track the APK releases directly:
+
+- Add `https://github.com/AvonWilliams/immich-rufh-app` as a GitHub release source (**Releases**).
+- Keep **Include prereleases** off (or filter for `.apk` assets), so the experimental `ios-rufh-*` pre-releases,
+  which ship no APK, are not picked up.
+- **Coming from `rufh-v37` in Obtainium?** Update or replace your tracked repo URL from
+  `https://github.com/AvonWilliams/rufh-for-immich` (retired) to
+  `https://github.com/AvonWilliams/immich-rufh-app` after upgrading your server to stock Immich `v4.0+`.
 
 ## Verifying your download
 

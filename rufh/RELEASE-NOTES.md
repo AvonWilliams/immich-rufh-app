@@ -20,8 +20,9 @@ needs a stock Immich `v4.0+` server for resumable uploads; against an Immich `v3
 back to standard uploads.
 
 If you are coming from the retired RUFH v37 server fork (Immich `v3.4.3`), follow the upgrade guide first:
-[rufh-for-immich MIGRATION.md](https://github.com/AvonWilliams/rufh-for-immich/blob/main/rufh/MIGRATION.md).
-Never run the old revert script against an Immich v4 database.
+[Upgrading from rufh-v37](https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/UPGRADING-FROM-V37.md).
+If you track releases with Obtainium, switch your tracked repo URL from `AvonWilliams/rufh-for-immich` to
+`AvonWilliams/immich-rufh-app` (with prereleases off). Never run the old revert script against an Immich v4 database.
 
 ## Verify the download
 
