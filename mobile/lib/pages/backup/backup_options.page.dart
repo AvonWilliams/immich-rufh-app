@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:immich_mobile/generated/translations.g.dart';
 import 'package:immich_mobile/infrastructure/repositories/settings.repository.dart';
-import 'package:immich_mobile/pages/backup/upload_mode_section.dart';
 import 'package:immich_mobile/providers/background_sync.provider.dart';
 import 'package:immich_mobile/providers/backup/backup.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/settings.provider.dart';
@@ -71,13 +70,7 @@ class BackupOptionsPage extends ConsumerWidget {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(context.t.backup_options)),
-        body: const Column(
-          children: [
-            UploadModeSection(),
-            Divider(height: 1),
-            Expanded(child: BackupSettings()),
-          ],
-        ),
+        body: const BackupSettings(),
       ),
     );
   }

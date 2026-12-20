@@ -48,27 +48,24 @@ class UploadModeSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final forceStandard =
         ref.watch(forceStandardUploadsProvider).valueOrNull ?? (Store.tryGet(StoreKey.forceStandardUploads) ?? false);
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SettingGroupTitle(title: 'Upload mode', icon: Icons.cloud_upload_outlined),
-          const Padding(padding: EdgeInsets.only(left: 20, right: 20, bottom: 8), child: UploadModeStatusLine()),
-          SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-            title: Text(
-              'Use standard uploads',
-              style: context.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500, height: 1.5),
-            ),
-            subtitle: const Text('Turn on to bypass resumable uploads if a server update or reverse proxy has issues'),
-            value: forceStandard,
-            onChanged: (value) async {
-              await Store.put(StoreKey.forceStandardUploads, value);
-            },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SettingGroupTitle(title: 'Upload mode', icon: Icons.cloud_upload_outlined),
+        const Padding(padding: EdgeInsets.only(left: 20, right: 20, bottom: 8), child: UploadModeStatusLine()),
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          title: Text(
+            'Use standard uploads',
+            style: context.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500, height: 1.5),
           ),
-        ],
-      ),
+          subtitle: const Text('Turn on to bypass resumable uploads if a server update or reverse proxy has issues'),
+          value: forceStandard,
+          onChanged: (value) async {
+            await Store.put(StoreKey.forceStandardUploads, value);
+          },
+        ),
+      ],
     );
   }
 }
