@@ -3,9 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy Policy — RUFH Immich</title>
-  <meta name="description" content="Privacy Policy for RUFH Immich, an unofficial open-source mobile client for self-hosted Immich v4.0+ servers. The developer collects no personal data and shares none with third parties.">
+  <title>Privacy Policy — RUFH client for Immich</title>
+  <meta name="description" content="Privacy Policy for RUFH client for Immich, an unofficial open-source mobile client for self-hosted Immich v4.0+ servers. The developer collects no personal data and shares none with third parties.">
   <link rel="canonical" href="https://avonwilliams.github.io/immich-rufh-app/privacy.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Privacy Policy — RUFH client for Immich">
+  <meta property="og:description" content="Privacy Policy for RUFH client for Immich, an unofficial open-source mobile client for self-hosted Immich v4.0+ servers. The developer collects no personal data and shares none with third parties.">
+  <meta property="og:url" content="https://avonwilliams.github.io/immich-rufh-app/privacy.html">
+  <meta property="og:image" content="https://avonwilliams.github.io/immich-rufh-app/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/svg+xml" href="assets/immich-logo.svg">
   <style>
@@ -167,10 +173,10 @@
 <body>
   <header class="page-header">
     <div class="container">
-      <a href="./" aria-label="RUFH Immich home">
+      <a href="./" aria-label="RUFH client for Immich home">
         <picture>
           <source srcset="assets/immich-logo-inline-dark.svg" media="(prefers-color-scheme: dark)">
-          <img class="wordmark" src="assets/immich-logo-inline-light.svg" alt="RUFH Immich" width="792" height="266">
+          <img class="wordmark" src="assets/immich-logo-inline-light.svg" alt="RUFH client for Immich" width="780" height="200">
         </picture>
       </a>
       <h1>Privacy Policy</h1>
@@ -184,7 +190,7 @@
     <div class="container">
       <div class="callout">
         <p>
-          <strong>In short:</strong> RUFH Immich is an unofficial open-source mobile client for self-hosted
+          <strong>In short:</strong> RUFH client for Immich is an unofficial open-source mobile client for self-hosted
           Immich <code>v4.0+</code> servers. The developer collects <strong>zero</strong> personal data,
           analytics, advertising IDs, telemetry or crash reports, and shares <strong>zero</strong> data with
           third parties. The app talks only to the Immich server URL you configure, plus optional map tiles
@@ -197,16 +203,16 @@
         <section aria-labelledby="who-heading">
           <h2 id="who-heading">Who this policy covers</h2>
           <p>
-            This policy applies to the RUFH Immich mobile app (Android package
-            <code>app.alextran.immich.rufh</code>), an unofficial open-source client for self-hosted
+            This policy applies to the RUFH client for Immich mobile app (Android package
+            <code>io.github.avonwilliams.rufh</code>), an unofficial open-source client for self-hosted
             Immich <code>v4.0+</code> servers, maintained by AvonWilliams, and to this static GitHub Pages site.
-            RUFH Immich is a modified version of the official Immich <code>v4.0.0</code> mobile app. It is
+            RUFH client for Immich is a modified version of the official Immich <code>v4.0.0</code> mobile app. It is
             <strong>not affiliated with, endorsed by, or supported by the Immich project, its maintainers, or
             FUTO</strong>.
           </p>
           <p>
-            In this policy, &ldquo;the app&rdquo; means RUFH Immich, &ldquo;we&rdquo; or &ldquo;the
-            developer&rdquo; means the RUFH Immich maintainer, and &ldquo;your server&rdquo; means the
+            In this policy, &ldquo;the app&rdquo; means RUFH client for Immich, &ldquo;we&rdquo; or &ldquo;the
+            developer&rdquo; means the RUFH client for Immich maintainer, and &ldquo;your server&rdquo; means the
             self-hosted Immich server instance that you (or your administrator) run and configure in the app.
           </p>
         </section>
@@ -293,7 +299,7 @@
               pending upload reservations on the device.
             </li>
             <li>
-              <strong>Clear app data in Android:</strong> open Settings &rarr; Apps &rarr; RUFH Immich &rarr;
+              <strong>Clear app data in Android:</strong> open Settings &rarr; Apps &rarr; RUFH client for Immich &rarr;
               Storage &amp; cache, then choose <strong>Clear storage</strong> (or <strong>Clear cache</strong>
               to remove cached previews only). This removes the local database, credentials and cache.
             </li>
@@ -314,20 +320,21 @@
         <section aria-labelledby="permissions-heading">
           <h2 id="permissions-heading">Permissions the app requests</h2>
           <p>
-            The app requests Android permissions only so that its features work on your device and with your
+            The app requests Android permissions only for features you use on your device and with your
             server. Permissions are requested at runtime when the related feature is used, and you can deny or
-            revoke them in Android settings.
+            revoke them in Android settings. Unused permissions inherited from dependencies
+            (<code>READ_MEDIA_AUDIO</code>, <code>ACCESS_BACKGROUND_LOCATION</code>, and
+            <code>FOREGROUND_SERVICE_LOCATION</code>) are explicitly removed from the Android manifest.
           </p>
           <ul>
             <li>
-              <strong>Photos and media</strong> (<code>READ_MEDIA_IMAGES</code>,
-              <code>READ_MEDIA_VIDEO</code>, <code>READ_MEDIA_AUDIO</code>,
-              <code>READ_MEDIA_VISUAL_USER_SELECTED</code>, plus legacy storage permissions on older Android
-              versions): used to show your local photo, video and audio gallery, let you select media, read
-              metadata for gallery and backup, and save downloaded media on older Android versions. On
-              Android 14 and newer you can grant access to only selected photos and videos. Media is sent only
-              to the Immich server you configure when you start a backup or upload; it is never sent to the
-              developer.
+              <strong>Photos and videos</strong> (<code>READ_MEDIA_IMAGES</code>,
+              <code>READ_MEDIA_VIDEO</code>, <code>READ_MEDIA_VISUAL_USER_SELECTED</code>, plus legacy storage
+              permissions on older Android versions): used to show your local photo and video gallery, let you
+              select media, read metadata for gallery and backup, and save downloaded media on older Android
+              versions. On Android 14 and newer you can grant access to only selected photos and videos. Media
+              is sent only to the Immich server you configure when you start a backup or upload; it is never
+              sent to the developer.
             </li>
             <li>
               <strong>Notifications and foreground service</strong> (<code>POST_NOTIFICATIONS</code>,
@@ -339,9 +346,9 @@
             <li>
               <strong>Network state and Wi-Fi</strong> (<code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>,
               <code>ACCESS_WIFI_STATE</code>): used to connect to your Immich server, check connectivity, apply
-              your backup preferences (for example Wi-Fi-only backups) and, if you enable the local-network
-              preference, compare the current Wi-Fi network name with the name you saved for a local server
-              address.
+              your backup preferences (for example Wi-Fi-only backups) and, if you enable the optional
+              local-network endpoint switching feature while the app is open, compare the current Wi-Fi network
+              name with the name you saved for a local server address.
             </li>
             <li>
               <strong>Optional biometric lock</strong> (<code>USE_BIOMETRIC</code>): used only if you enable the
@@ -349,13 +356,12 @@
               your device; the app does not receive or store your fingerprint or face data.
             </li>
             <li>
-              <strong>Optional location</strong> (<code>ACCESS_FINE_LOCATION</code>,
-              <code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_BACKGROUND_LOCATION</code>,
-              <code>FOREGROUND_SERVICE_LOCATION</code>): used for the map view when you choose to show your
-              current position, and, where available and if you enable the optional local-network endpoint
-              switching feature, to read the current Wi-Fi network name in the background (Android requires
-              location access to read the Wi-Fi name). Location is not sent to the developer. If you do not
-              use these features, you can deny the permission; see also the map tiles note below.
+              <strong>Optional foreground location</strong> (<code>ACCESS_FINE_LOCATION</code>,
+              <code>ACCESS_COARSE_LOCATION</code>): used only while the app is in the foreground &mdash; for the
+              map view when you choose to show your current position, and if you enable optional local-network
+              endpoint switching so Android allows reading the current Wi-Fi network name. The Android build
+              does not request background location. Location is not sent to the developer. If you do not use
+              these features, you can deny the permission; see also the map tiles note below.
             </li>
             <li>
               <strong>Photo metadata</strong> (<code>ACCESS_MEDIA_LOCATION</code>, <code>MANAGE_MEDIA</code>):
@@ -390,7 +396,7 @@
         <section aria-labelledby="children-heading">
           <h2 id="children-heading">Children&rsquo;s privacy</h2>
           <p>
-            RUFH Immich is not directed at children under 13, and we do not knowingly collect personal
+            RUFH client for Immich is not directed at children under 13, and we do not knowingly collect personal
             information from children under 13. The app is a self-hosted server utility intended for people who
             run or administer their own Immich server. Because the developer collects no personal data, any
             data on a server is controlled by the server&rsquo;s owner or administrator.
@@ -405,7 +411,7 @@
             account with a strong password, keep your Immich server updated, and restrict who can access it.
           </p>
           <p>
-            If you find a security vulnerability in the RUFH Immich app, report it privately through GitHub
+            If you find a security vulnerability in RUFH client for Immich, report it privately through GitHub
             Private Vulnerability Reporting:
             <a href="https://github.com/AvonWilliams/immich-rufh-app/security/policy">https://github.com/AvonWilliams/immich-rufh-app/security/policy</a>.
             Do not include passwords, tokens, server addresses or personal photos in public issues.
@@ -454,7 +460,7 @@
   <footer>
     <div class="container">
       <p>
-        <a href="./">RUFH Immich home</a> &middot;
+        <a href="./">RUFH client for Immich home</a> &middot;
         <a href="https://github.com/AvonWilliams/immich-rufh-app">Source on GitHub</a> &middot;
         <a href="https://github.com/AvonWilliams/immich-rufh-app/security/policy">Security</a>
       </p>

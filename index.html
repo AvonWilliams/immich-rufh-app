@@ -3,9 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RUFH Immich — Resumable Uploads for Stock Immich v4.0+</title>
-  <meta name="description" content="RUFH Immich is an unofficial mobile app that brings native resumable uploads (/api/uploads) to stock Immich v4.0+ servers until the official Immich mobile app supports them.">
+  <title>RUFH client for Immich — Resumable Uploads for Stock Immich v4.0+</title>
+  <meta name="description" content="RUFH client for Immich is an unofficial mobile app that brings native resumable uploads (/api/uploads) to stock Immich v4.0+ servers until the official Immich mobile app supports them.">
   <link rel="canonical" href="https://avonwilliams.github.io/immich-rufh-app/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RUFH client for Immich — Resumable Uploads for Stock Immich v4.0+">
+  <meta property="og:description" content="RUFH client for Immich is an unofficial mobile app that brings native resumable uploads (/api/uploads) to stock Immich v4.0+ servers until the official Immich mobile app supports them.">
+  <meta property="og:url" content="https://avonwilliams.github.io/immich-rufh-app/">
+  <meta property="og:image" content="https://avonwilliams.github.io/immich-rufh-app/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/svg+xml" href="assets/immich-logo.svg">
   <style>
@@ -218,9 +224,9 @@
     <div class="container">
       <picture>
         <source srcset="assets/immich-logo-inline-dark.svg" media="(prefers-color-scheme: dark)">
-        <img class="wordmark" src="assets/immich-logo-inline-light.svg" alt="RUFH Immich" width="792" height="266">
+        <img class="wordmark" src="assets/immich-logo-inline-light.svg" alt="RUFH client for Immich" width="780" height="200">
       </picture>
-      <h1>RUFH Immich</h1>
+      <h1>RUFH client for Immich</h1>
       <p class="subtitle">
         Unofficial mobile app bringing native resumable uploads (<code>/api/uploads</code>) to
         <strong>stock Immich v4.0+</strong> servers until the official Immich mobile app supports them.
@@ -264,7 +270,10 @@
               Foreground and WorkManager background resumable uploads, 85 MiB default chunks (safely under
               Cloudflare Tunnel&rsquo;s 100 MiB limit; auto-adapts down on <code>413</code> to a 1 MiB floor),
               resumes from server <code>HEAD</code> offset after drops or app kills. Installs beside the
-              official app (<code>app.alextran.immich.rufh</code>) and upgrades in place over <code>rufh-v37</code>.
+              official app (<code>app.alextran.immich</code>) and older RUFH builds (<code>app.alextran.immich.rufh</code>)
+              under its own package id (<code>io.github.avonwilliams.rufh</code>); migrating from an older build means
+              signing in again and uninstalling the older app. Starting with <code>rufh-v2</code>, each release
+              ships the sideloadable APK and the Play Store AAB.
             </p>
           </li>
           <li class="card">
@@ -290,6 +299,7 @@
           <li><a href="https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/INSTALL.md">Install &amp; User Guide</a></li>
           <li><a href="https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/UPGRADING-FROM-V37.md">Upgrading from <code>rufh-v37</code></a></li>
           <li><a href="https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/V4-VS-V37.md">Immich v4 vs <code>rufh-v37</code></a></li>
+          <li><a href="https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/CHANGELOG.md">Changelog</a></li>
           <li><a href="https://github.com/AvonWilliams/immich-rufh-app/blob/main/SECURITY.md">Security &amp; Verification</a></li>
           <li><a href="https://discord.gg/Wk5yu89vD2">Discord Community</a></li>
           <li><a href="https://github.com/AvonWilliams/rufh-for-immich">Retired Server Fork (<code>rufh-for-immich</code>)</a></li>
