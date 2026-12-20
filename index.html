@@ -269,11 +269,12 @@
             <p>
               Foreground and WorkManager background resumable uploads, 85 MiB default chunks (safely under
               Cloudflare Tunnel&rsquo;s 100 MiB limit; auto-adapts down on <code>413</code> to a 1 MiB floor),
-              resumes from server <code>HEAD</code> offset after drops or app kills. Installs beside the
-              official app (<code>app.alextran.immich</code>) and older RUFH builds (<code>app.alextran.immich.rufh</code>)
-              under its own package id (<code>io.github.avonwilliams.rufh</code>); migrating from an older build means
-              signing in again and uninstalling the older app. Starting with <code>rufh-v2</code>, each release
-              ships the sideloadable APK and the Play Store AAB.
+              resumes from server <code>HEAD</code> offset after drops or app kills. Uses its own package id
+              (<code>io.github.avonwilliams.rufh</code>), separate from the official app (<code>app.alextran.immich</code>)
+              and older RUFH builds (<code>app.alextran.immich.rufh</code>); disable or archive the official app while
+              this one is installed to prevent duplicate backups and OAuth/deep-link conflicts, and uninstall older RUFH
+              builds after signing in again. Starting with <code>rufh-v2</code>, each release ships the sideloadable APK
+              and the Play Store AAB.
             </p>
           </li>
           <li class="card">
