@@ -39,9 +39,37 @@ jobs:
             exit 1
           fi
 
-      # Parse every fork workflow as valid YAML.
-      - name: Check that the fork workflows parse as YAML
-        run: python3 -c 'import glob, yaml; [yaml.safe_load(open(p, encoding="utf-8")) for p in sorted(glob.glob(".github/workflows/rufh-*.yml"))]'
+      # Parse every fork workflow and GitHub Issue Form template as valid YAML.
+      - name: Check that fork workflows and issue templates parse as YAML
+        run: python3 -c 'import glob, yaml; paths = sorted(glob.glob(".github/workflows/rufh-*.yml") + glob.glob(".github/ISSUE_TEMPLATE/*.y*ml")); assert paths; [yaml.safe_load(open(p, encoding="utf-8")) for p in paths]'
+
+      # Keep RUFH SVG assets GitHub-safe (well-formed XML, explicit size, < 20 KB, no scripts/foreignObject/@media/external URLs).
+      - name: Check that RUFH SVG assets are GitHub-safe
+        run: |
+          python3 - <<'PY'
+          import glob, os, re, sys, xml.dom.minidom as m
+          paths = sorted(glob.glob("rufh/assets/*.svg"))
+          if not paths:
+              print("No rufh/assets/*.svg found", file=sys.stderr)
+              sys.exit(1)
+          for p in paths:
+              size = os.path.getsize(p)
+              assert size <= 20480, f"{p} exceeds 20 KB ({size} B)"
+              raw = open(p, encoding="utf-8").read()
+              doc = m.parseString(raw)
+              svg = doc.documentElement
+              assert svg.tagName == "svg", f"{p} root is not <svg>"
+              for attr in ("width", "height", "viewBox"):
+                  assert svg.getAttribute(attr), f"{p} missing {attr}"
+              assert doc.getElementsByTagName("title"), f"{p} missing <title>"
+              assert doc.getElementsByTagName("desc"), f"{p} missing <desc>"
+              for bad in ("<script", "<foreignObject", "@media", "xlink:href"):
+                  assert bad.lower() not in raw.lower(), f"{p} contains disallowed {bad}"
+              assert not re.search(r"\bon[a-z]+\s*=", raw, re.I), f"{p} contains inline event handler"
+              urls = [u for u in re.findall(r"https?://[^\s\"'<>]+", raw) if u != "http://www.w3.org/2000/svg"]
+              assert not urls, f"{p} contains external URLs: {urls}"
+          print(f"Verified {len(paths)} GitHub-safe SVG asset(s)")
+          PY
 
       # Syntax-check and lint the fork's CI helper scripts.
       - name: Check the fork scripts
