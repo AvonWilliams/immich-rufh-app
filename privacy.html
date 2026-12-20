@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — RUFH Immich</title>
+  <meta name="description" content="Privacy Policy for RUFH Immich, an unofficial open-source mobile client for self-hosted Immich v4.0+ servers. The developer collects no personal data and shares none with third parties.">
+  <link rel="canonical" href="https://avonwilliams.github.io/immich-rufh-app/privacy.html">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="assets/immich-logo.svg">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --text: #1b1b1f;
+      --muted: #52525b;
+      --border: #e4e4e7;
+      --accent: #4251b0;
+      --accent-text: #ffffff;
+      --callout-bg: #fff7ed;
+      --callout-border: #fdba74;
+      --callout-text: #7c2d12;
+      --link: #344196;
+      --radius: 12px;
+      --max-width: 960px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111114;
+        --surface: #1b1b20;
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --border: #2e2e36;
+        --accent: #5c6fd6;
+        --accent-text: #ffffff;
+        --callout-bg: #2a1a0f;
+        --callout-border: #9a5b2a;
+        --callout-text: #fde6cf;
+        --link: #accbfa;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+    }
+    a {
+      color: var(--link);
+    }
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 0.9em;
+    }
+    .container {
+      width: 100%;
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    header.page-header {
+      padding: 2.5rem 0 1.25rem;
+      text-align: center;
+    }
+    .wordmark {
+      display: block;
+      margin: 0 auto 1rem;
+      width: min(280px, 75vw);
+      height: auto;
+    }
+    header.page-header h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.875rem;
+      line-height: 1.2;
+    }
+    header.page-header .meta {
+      margin: 0 auto;
+      max-width: 36rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    main {
+      padding-bottom: 2.5rem;
+    }
+    .callout {
+      padding: 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--callout-border);
+      background: var(--callout-bg);
+      color: var(--callout-text);
+    }
+    .callout p {
+      margin: 0;
+    }
+    .callout a {
+      color: inherit;
+      font-weight: 600;
+    }
+    .policy {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    .policy section {
+      padding: 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .policy h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.3rem;
+      line-height: 1.3;
+    }
+    .policy h3 {
+      margin: 1rem 0 0.25rem;
+      font-size: 1.05rem;
+      line-height: 1.35;
+    }
+    .policy h3:first-of-type {
+      margin-top: 0.5rem;
+    }
+    .policy p {
+      margin: 0.5rem 0 0;
+    }
+    .policy p:first-of-type {
+      margin-top: 0;
+    }
+    .policy ul {
+      margin: 0.5rem 0 0;
+      padding-left: 1.25rem;
+    }
+    .policy li {
+      margin: 0.4rem 0;
+    }
+    .policy li:first-child {
+      margin-top: 0;
+    }
+    .policy strong {
+      color: var(--text);
+    }
+    footer {
+      padding: 1.5rem 0 2.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.875rem;
+      text-align: center;
+    }
+    footer p {
+      margin: 0.25rem 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="container">
+      <a href="./" aria-label="RUFH Immich home">
+        <picture>
+          <source srcset="assets/immich-logo-inline-dark.svg" media="(prefers-color-scheme: dark)">
+          <img class="wordmark" src="assets/immich-logo-inline-light.svg" alt="RUFH Immich" width="792" height="266">
+        </picture>
+      </a>
+      <h1>Privacy Policy</h1>
+      <p class="meta">
+        Effective date: <time datetime="2026-12-20">2026-12-20</time>
+      </p>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <div class="callout">
+        <p>
+          <strong>In short:</strong> RUFH Immich is an unofficial open-source mobile client for self-hosted
+          Immich <code>v4.0+</code> servers. The developer collects <strong>zero</strong> personal data,
+          analytics, advertising IDs, telemetry or crash reports, and shares <strong>zero</strong> data with
+          third parties. The app talks only to the Immich server URL you configure, plus optional map tiles
+          from the map style URL your server provides and GitHub if you choose to open release or download
+          links.
+        </p>
+      </div>
+
+      <div class="policy">
+        <section aria-labelledby="who-heading">
+          <h2 id="who-heading">Who this policy covers</h2>
+          <p>
+            This policy applies to the RUFH Immich mobile app (Android package
+            <code>app.alextran.immich.rufh</code>), an unofficial open-source client for self-hosted
+            Immich <code>v4.0+</code> servers, maintained by AvonWilliams, and to this static GitHub Pages site.
+            RUFH Immich is a modified version of the official Immich <code>v4.0.0</code> mobile app. It is
+            <strong>not affiliated with, endorsed by, or supported by the Immich project, its maintainers, or
+            FUTO</strong>.
+          </p>
+          <p>
+            In this policy, &ldquo;the app&rdquo; means RUFH Immich, &ldquo;we&rdquo; or &ldquo;the
+            developer&rdquo; means the RUFH Immich maintainer, and &ldquo;your server&rdquo; means the
+            self-hosted Immich server instance that you (or your administrator) run and configure in the app.
+          </p>
+        </section>
+
+        <section aria-labelledby="collection-heading">
+          <h2 id="collection-heading">Data collection and third-party sharing</h2>
+          <p>
+            <strong>The developer collects zero personal data.</strong> We do not collect, receive, store,
+            sell, rent, trade or share your photos, videos, files, contacts, location, device identifiers,
+            advertising IDs, analytics, telemetry, usage statistics, crash reports or diagnostics.
+          </p>
+          <p>
+            The app contains no analytics, advertising, tracking or crash-reporting SDKs. There is no
+            developer-operated account system, cloud backend or data broker. The developer shares
+            <strong>zero</strong> data with third parties because the developer receives no data in the first
+            place.
+          </p>
+          <p>
+            This static policy and landing page contain no scripts, cookies, analytics or external fonts. Your
+            only relationship with the developer is through the public open-source repository if you choose to
+            visit it or contact the maintainer.
+          </p>
+        </section>
+
+        <section aria-labelledby="server-heading">
+          <h2 id="server-heading">Traffic to your self-hosted Immich server</h2>
+          <p>
+            To provide gallery, backup and resumable upload functionality, the app communicates only with the
+            Immich server URL that you enter in the app. The data sent to that server includes:
+          </p>
+          <ul>
+            <li>Photos, videos and other media that you choose to upload or share with the app.</li>
+            <li>
+              Metadata needed by Immich, such as file names, timestamps, albums, tags, descriptions, EXIF
+              metadata and upload or sync state.
+            </li>
+            <li>
+              The credentials you provide to sign in to your server (for example your server account
+              credentials during login, and the resulting session token or API key) and your server address.
+            </li>
+            <li>Device sync state, upload progress and resumable upload reservations.</li>
+          </ul>
+          <p>
+            This traffic goes directly from your device to the server URL you configured. The developer has no
+            access to your server, your account, your credentials or your media, and does not operate any
+            server that receives this data.
+          </p>
+          <p>
+            Traffic is encrypted in transit when your configured server URL uses HTTPS/TLS. If you configure a
+            plain HTTP server address, that connection is not encrypted in transit; you control that choice and
+            should use HTTPS whenever possible.
+          </p>
+        </section>
+
+        <section aria-labelledby="local-heading">
+          <h2 id="local-heading">Local storage on your device</h2>
+          <p>
+            The app stores data locally on your device so that it can work offline, show your library and
+            resume interrupted uploads:
+          </p>
+          <ul>
+            <li>
+              A local SQLite database (managed with Drift) holds upload and sync state, resumable upload
+              reservations, cached metadata, album and library information, and app settings.
+            </li>
+            <li>
+              Thumbnails, previews, downloaded media and other temporary files are cached in the app&rsquo;s
+              private storage (or in a location you choose when saving a file).
+            </li>
+            <li>
+              Your server address, login session/access token or API key, and app settings are stored locally
+              on the device in app-private storage or platform secure storage. Your Immich account password is
+              used to sign in to your server and is not sent to the developer.
+            </li>
+            <li>
+              Android cloud backup is disabled for the app (<code>android:allowBackup="false"</code>), so app
+              data is not included in Android&rsquo;s cloud backup.
+            </li>
+          </ul>
+          <h3>How to delete or clear local data</h3>
+          <ul>
+            <li>
+              <strong>Sign out in the app</strong> to clear your login session, stored server settings and
+              pending upload reservations on the device.
+            </li>
+            <li>
+              <strong>Clear app data in Android:</strong> open Settings &rarr; Apps &rarr; RUFH Immich &rarr;
+              Storage &amp; cache, then choose <strong>Clear storage</strong> (or <strong>Clear cache</strong>
+              to remove cached previews only). This removes the local database, credentials and cache.
+            </li>
+            <li>
+              <strong>Uninstall the app</strong> to remove all local app data, cache and stored credentials
+              from your device.
+            </li>
+          </ul>
+          <p>
+            Clearing local app data does not delete photos, videos, albums or your account from your Immich
+            server. Data already sent to your server is controlled by you and your server administrator; delete
+            it from the Immich web or mobile interface, through your server&rsquo;s API, or by asking your
+            server administrator. Any unfinished upload held by your server is removed according to your
+            server&rsquo;s upload expiry and cleanup settings.
+          </p>
+        </section>
+
+        <section aria-labelledby="permissions-heading">
+          <h2 id="permissions-heading">Permissions the app requests</h2>
+          <p>
+            The app requests Android permissions only so that its features work on your device and with your
+            server. Permissions are requested at runtime when the related feature is used, and you can deny or
+            revoke them in Android settings.
+          </p>
+          <ul>
+            <li>
+              <strong>Photos and media</strong> (<code>READ_MEDIA_IMAGES</code>,
+              <code>READ_MEDIA_VIDEO</code>, <code>READ_MEDIA_AUDIO</code>,
+              <code>READ_MEDIA_VISUAL_USER_SELECTED</code>, plus legacy storage permissions on older Android
+              versions): used to show your local photo, video and audio gallery, let you select media, read
+              metadata for gallery and backup, and save downloaded media on older Android versions. On
+              Android 14 and newer you can grant access to only selected photos and videos. Media is sent only
+              to the Immich server you configure when you start a backup or upload; it is never sent to the
+              developer.
+            </li>
+            <li>
+              <strong>Notifications and foreground service</strong> (<code>POST_NOTIFICATIONS</code>,
+              <code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_DATA_SYNC</code>): used to show backup
+              and upload progress, including a persistent notification while a background upload is running so
+              Android does not stop a long or resumable transfer. The notification and service stop when the
+              upload finishes or is cancelled.
+            </li>
+            <li>
+              <strong>Network state and Wi-Fi</strong> (<code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>,
+              <code>ACCESS_WIFI_STATE</code>): used to connect to your Immich server, check connectivity, apply
+              your backup preferences (for example Wi-Fi-only backups) and, if you enable the local-network
+              preference, compare the current Wi-Fi network name with the name you saved for a local server
+              address.
+            </li>
+            <li>
+              <strong>Optional biometric lock</strong> (<code>USE_BIOMETRIC</code>): used only if you enable the
+              app&rsquo;s optional app lock or locked folder. Biometric verification is handled by Android on
+              your device; the app does not receive or store your fingerprint or face data.
+            </li>
+            <li>
+              <strong>Optional location</strong> (<code>ACCESS_FINE_LOCATION</code>,
+              <code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_BACKGROUND_LOCATION</code>,
+              <code>FOREGROUND_SERVICE_LOCATION</code>): used for the map view when you choose to show your
+              current position, and, where available and if you enable the optional local-network endpoint
+              switching feature, to read the current Wi-Fi network name in the background (Android requires
+              location access to read the Wi-Fi name). Location is not sent to the developer. If you do not
+              use these features, you can deny the permission; see also the map tiles note below.
+            </li>
+            <li>
+              <strong>Photo metadata</strong> (<code>ACCESS_MEDIA_LOCATION</code>, <code>MANAGE_MEDIA</code>):
+              used only on your device to read, edit or manage media metadata while viewing your gallery and
+              backing up your files.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="external-heading">
+          <h2 id="external-heading">Optional connections to other services</h2>
+          <ul>
+            <li>
+              <strong>Map tiles:</strong> the map view loads map styles and tiles only from the map style URL
+              configured on your Immich server. Stock Immich defaults to <code>tiles.immich.cloud</code>; your
+              server&rsquo;s administrator chooses the map provider. Those requests go to that provider, not
+              to the developer, and may include the map area being viewed just like any web map request.
+            </li>
+            <li>
+              <strong>GitHub:</strong> the app contacts GitHub only when you choose to check for or download an
+              app release, or when you open a GitHub link. GitHub&rsquo;s own privacy policy applies to those
+              requests. The developer does not receive any data from them.
+            </li>
+            <li>
+              <strong>Links you open:</strong> links to documentation, releases, the issue tracker, Discord or
+              other websites open in your browser or the relevant app and are governed by those services&rsquo;
+              privacy policies.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="children-heading">
+          <h2 id="children-heading">Children&rsquo;s privacy</h2>
+          <p>
+            RUFH Immich is not directed at children under 13, and we do not knowingly collect personal
+            information from children under 13. The app is a self-hosted server utility intended for people who
+            run or administer their own Immich server. Because the developer collects no personal data, any
+            data on a server is controlled by the server&rsquo;s owner or administrator.
+          </p>
+        </section>
+
+        <section aria-labelledby="security-heading">
+          <h2 id="security-heading">Security</h2>
+          <p>
+            We design the app to keep traffic between your device and your server and to avoid collecting
+            data. No method of transmission or storage is completely secure, so use HTTPS, protect your server
+            account with a strong password, keep your Immich server updated, and restrict who can access it.
+          </p>
+          <p>
+            If you find a security vulnerability in the RUFH Immich app, report it privately through GitHub
+            Private Vulnerability Reporting:
+            <a href="https://github.com/AvonWilliams/immich-rufh-app/security/policy">https://github.com/AvonWilliams/immich-rufh-app/security/policy</a>.
+            Do not include passwords, tokens, server addresses or personal photos in public issues.
+          </p>
+        </section>
+
+        <section aria-labelledby="deletion-heading">
+          <h2 id="deletion-heading">Data deletion and contact</h2>
+          <h3>Server-side data</h3>
+          <p>
+            Photos, videos, albums and account data stored on your Immich server are controlled by you and
+            your server administrator, not by the developer. To delete server-side data, delete it through the
+            Immich web or mobile interface, use your server&rsquo;s API, or contact your server administrator.
+            The developer cannot access, export or delete data held on your server.
+          </p>
+          <h3>Local device data</h3>
+          <p>
+            To delete local app data, sign out in the app, clear the app&rsquo;s storage in Android settings,
+            or uninstall the app as described above. This removes local credentials, caches and sync state;
+            it does not delete data already uploaded to your server.
+          </p>
+          <h3>Contact</h3>
+          <p>
+            Questions about this policy or the app can be sent through GitHub:
+            <a href="https://github.com/AvonWilliams/immich-rufh-app">https://github.com/AvonWilliams/immich-rufh-app</a>.
+            For security reports, use
+            <a href="https://github.com/AvonWilliams/immich-rufh-app/security/policy">Private Vulnerability Reporting</a>.
+          </p>
+        </section>
+
+        <section aria-labelledby="changes-heading">
+          <h2 id="changes-heading">Changes to this policy</h2>
+          <p>
+            We may update this policy if the app&rsquo;s features or legal requirements change. The revised
+            policy will be posted on this page with a new effective date. Please check this page
+            periodically.
+          </p>
+          <p>
+            Effective date: <time datetime="2026-12-20">2026-12-20</time>.
+          </p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>
+        <a href="./">RUFH Immich home</a> &middot;
+        <a href="https://github.com/AvonWilliams/immich-rufh-app">Source on GitHub</a> &middot;
+        <a href="https://github.com/AvonWilliams/immich-rufh-app/security/policy">Security</a>
+      </p>
+      <p>Unofficial community project licensed under AGPL-3.0.</p>
+      <p>
+        Not affiliated with, endorsed by, or supported by the
+        <a href="https://immich.app">Immich project</a> or FUTO.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
