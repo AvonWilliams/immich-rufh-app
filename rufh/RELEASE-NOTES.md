@@ -1,6 +1,6 @@
 <!-- The notes of the next release. The release workflow fills in the values in double braces. -->
 
-**RUFH Immich `{{TAG}}`: the unofficial mobile app for stock Immich v4 servers.**
+**RUFH client for Immich `{{TAG}}`: the unofficial mobile app for stock Immich v4 servers.**
 
 This is an unofficial app, not affiliated with, endorsed by, or supported by the Immich project. It is based on
 the official Immich `v4.0.0` mobile app and speaks the stock server's native `/api/uploads` resumable upload
@@ -9,15 +9,20 @@ protocol. The server stays stock official Immich `v4.0+`.
 ## What is in this release
 
 - **Android app:** `{{APK}}` (SHA-256 `{{APK_SHA256}}`, also in `{{APK}}.sha256`), built from commit `{{COMMIT}}`.
+  Android users installing by hand use this APK.
+- **Android App Bundle (Play Store):** `{{AAB}}` (SHA-256 `{{AAB_SHA256}}`, also in `{{AAB}}.sha256`), built from
+  commit `{{COMMIT}}`. This `.aab` is the bundle for Google Play, not a file to install directly on a phone.
 - **Server:** none. This repository does not ship a server image, server patches or database changes.
 
 ## Installing or upgrading
 
-Download the APK from this release and install it on Android. It installs beside the official Immich app
-(`app.alextran.immich` vs `app.alextran.immich.rufh`); if both are installed, disable backup in one of them. It
-also updates in place over the retired RUFH v37 app because the package id and signing key are unchanged. It
-needs a stock Immich `v4.0+` server for resumable uploads; against an Immich `v3.x` server it warns and falls
-back to standard uploads.
+Download the APK from this release and install it on Android. Its package id is `io.github.avonwilliams.rufh`,
+so it installs beside the official Immich app (`app.alextran.immich`) and older RUFH Android builds
+(`app.alextran.immich.rufh`, such as `rufh-v37` and `rufh-v1`). If you are migrating from `rufh-v37` or
+`rufh-v1`, sign in again in RUFH client for Immich, confirm your library loads from the server, then uninstall
+the older app; disable backup in any other Immich client so two backups do not run at once. It needs a stock
+Immich `v4.0+` server for resumable uploads; against an Immich `v3.x` server it warns and falls back to standard
+uploads.
 
 If you are coming from the retired RUFH v37 server fork (Immich `v3.4.3`), follow the upgrade guide first:
 [Upgrading from rufh-v37](https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/UPGRADING-FROM-V37.md).
@@ -30,12 +35,14 @@ Check the SHA-256 checksum on Linux:
 
 ```sh
 sha256sum -c {{APK}}.sha256
+sha256sum -c {{AAB}}.sha256
 ```
 
 On macOS:
 
 ```sh
 shasum -a 256 -c {{APK}}.sha256
+shasum -a 256 -c {{AAB}}.sha256
 ```
 
 Check that the signing certificate is the fork's release key (in the Android SDK build-tools):
@@ -53,13 +60,17 @@ available for public repositories):
 ```sh
 gh release verify {{TAG}} -R AvonWilliams/immich-rufh-app
 gh attestation verify {{APK}} --repo AvonWilliams/immich-rufh-app
+gh attestation verify {{AAB}} --repo AvonWilliams/immich-rufh-app
 ```
 
 ## How it was tested
 
 The release gate ran on this commit ([the run]({{RUN_URL}})): Flutter analyze, the Dart format check, the mobile
-unit tests, workflow hygiene, the signed release APK build and `.github/scripts/rufh-apk-check.sh` (package,
-version code, launcher label, signing certificate, non-debuggable, ABIs, native libraries, size and checksum).
+unit tests, workflow hygiene, the signed release APK and AAB builds, `.github/scripts/rufh-apk-check.sh` (package,
+version code, launcher label, signing certificate, non-debuggable, ABIs, native libraries, size and checksum) and
+`.github/scripts/rufh-aab-check.sh` (bundle structure, native libraries, 16 KB ELF alignment, size, checksum, and
+`bundletool` merged-manifest verification of package, version code, target SDK, non-debuggable, and stripped
+permissions/foreground service types).
 The server is stock Immich `v4.0.0`; it is not rebuilt or modified here.
 
 ## Privacy and reporting

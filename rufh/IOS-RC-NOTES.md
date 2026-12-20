@@ -1,13 +1,13 @@
 <!-- The notes of the iOS pre-release. The iOS build workflow fills in the values in double braces. -->
 
-**RUFH Immich (`{{TAG}}`), the iOS app: an experimental pre-release build for testing.**
+**RUFH client for Immich (`{{TAG}}`), the iOS app: an experimental pre-release build for testing.**
 
 > [!WARNING]
 > This build has **never been installed on a physical iPhone**. It is built and exercised on the iOS Simulator
 > only. The device build is unsigned and this is not a finished release. Use it only if you are willing to test
 > it and report what happens.
 
-RUFH Immich is the unofficial mobile app for stock Immich `v4.0+` servers. It is based on the official Immich
+RUFH client for Immich is the unofficial mobile app for stock Immich `v4.0+` servers. It is based on the official Immich
 `v4.0.0` mobile app and uses the stock server's native `/api/uploads` resumable upload protocol. It is not
 affiliated with, endorsed by, or supported by the Immich project.
 
@@ -39,8 +39,8 @@ gh attestation verify {{SIMULATOR}} --repo AvonWilliams/immich-rufh-app
 
 ## What it does
 
-The app installs beside the official Immich app, with its own name (`RUFH Immich`), bundle id
-(`app.alextran.immich.rufh`) and its own data. It needs iOS 15 or later (the home-screen widget needs iOS 17,
+The app installs beside the official Immich app, with its own name (`RUFH client for Immich`), bundle id
+(`io.github.avonwilliams.rufh`) and its own data. It needs iOS 15 or later (the home-screen widget needs iOS 17,
 and the share extension iOS 16).
 
 Against a stock Immich `v4.0+` server, foreground uploads use native resumable uploads through `/api/uploads`.

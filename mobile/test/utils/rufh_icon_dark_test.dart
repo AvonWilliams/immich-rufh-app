@@ -21,7 +21,10 @@ Future<bool> _hasColor(String path, List<int> color, {int tolerance = 12}) async
   ).any((i) => [0, 1, 2, 3].every((channel) => (pixels.getUint8(i * 4 + channel) - color[channel]).abs() < tolerance));
 }
 
-Future<bool> _hasLightLetters(String path) => _hasColor(path, const [0xFF, 0x5B, 0x52, 0xFF]);
+const _lightInk = [0x0F, 0x17, 0x2A, 0xFF];
+const _lightRule = [0xC8, 0x1E, 0x2B, 0xFF];
+const _darkInk = [0xF8, 0xFA, 0xFC, 0xFF];
+const _darkRule = [0xFF, 0x5C, 0x63, 0xFF];
 
 void main() {
   final pairs = {
@@ -41,8 +44,14 @@ void main() {
         final lightImage = await _decode(light);
         final darkImage = await _decode(dark);
         expect((darkImage.width, darkImage.height), (lightImage.width, lightImage.height));
-        expect(await _hasLightLetters(light), isFalse);
-        expect(await _hasLightLetters(dark), isTrue);
+        expect(await _hasColor(light, _lightInk), isTrue);
+        expect(await _hasColor(light, _lightRule), isTrue);
+        expect(await _hasColor(light, _darkInk), isFalse);
+        expect(await _hasColor(light, _darkRule), isFalse);
+        expect(await _hasColor(dark, _darkInk), isTrue);
+        expect(await _hasColor(dark, _darkRule), isTrue);
+        expect(await _hasColor(dark, _lightInk), isFalse);
+        expect(await _hasColor(dark, _lightRule), isFalse);
       });
     });
   }
@@ -58,9 +67,14 @@ void main() {
         final lightImage = await _decode(light);
         final darkImage = await _decode(dark);
         expect((darkImage.width, darkImage.height), (lightImage.width, lightImage.height));
-        expect(await _hasColor(light, const [0x42, 0x51, 0xB0, 0xFF]), isTrue);
-        expect(await _hasColor(dark, const [0xAC, 0xCB, 0xFA, 0xFF]), isTrue);
-        expect(await _hasColor(dark, const [0x42, 0x51, 0xB0, 0xFF]), isFalse);
+        expect(await _hasColor(light, _lightInk), isTrue);
+        expect(await _hasColor(light, _lightRule), isTrue);
+        expect(await _hasColor(light, _darkInk), isFalse);
+        expect(await _hasColor(light, _darkRule), isFalse);
+        expect(await _hasColor(dark, _darkInk), isTrue);
+        expect(await _hasColor(dark, _darkRule), isTrue);
+        expect(await _hasColor(dark, _lightInk), isFalse);
+        expect(await _hasColor(dark, _lightRule), isFalse);
       });
     });
   }
@@ -68,9 +82,17 @@ void main() {
   test('the dark logo of the app bar has light letters', () {
     final logo = File('assets/immich-logo-inline-dark.svg').readAsStringSync();
     final lightLogo = File('assets/immich-logo-inline-light.svg').readAsStringSync();
-    expect('#ACCBFA'.allMatches(logo), hasLength(6));
+    expect(logo, contains('#F8FAFC'));
+    expect(logo, contains('#FF5C63'));
+    expect(logo, isNot(contains('#0F172A')));
+    expect(logo, isNot(contains('#C81E2B')));
     expect(logo, isNot(contains('#4251B0')));
-    expect('#4251B0'.allMatches(lightLogo), hasLength(6));
+    expect(logo, isNot(contains('#ACCBFA')));
+    expect(lightLogo, contains('#0F172A'));
+    expect(lightLogo, contains('#C81E2B'));
+    expect(lightLogo, isNot(contains('#F8FAFC')));
+    expect(lightLogo, isNot(contains('#FF5C63')));
+    expect(lightLogo, isNot(contains('#4251B0')));
     expect(lightLogo, isNot(contains('#ACCBFA')));
   });
 

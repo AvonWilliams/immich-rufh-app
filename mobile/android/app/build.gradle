@@ -83,7 +83,7 @@ android {
       if (prNumber) {
         applicationIdSuffix ".pr${prNumber}"
         versionNameSuffix "-pr${prNumber}"
-        resValue "string", "app_name", "RUFH Immich PR ${prNumber}"
+        resValue "string", "app_name", "RUFH client for Immich PR ${prNumber}"
       }
     }
   }

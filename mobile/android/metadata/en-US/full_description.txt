@@ -1,3 +1,23 @@
-This is a client app for Immich Server and you will need to run/manage the server on your own in order to use the app.
+RUFH client for Immich is an unofficial third-party client for self-hosted Immich v4.0+ servers. It is based on the official Immich v4.0.0 mobile app and adds native resumable uploads through the server's /api/uploads endpoints while the server stays stock, unmodified Immich.
 
-Github URL: https://github.com/immich-app/immich
+Unofficial third-party client — not affiliated with Immich or FUTO. RUFH client for Immich is a community project and is not affiliated with, endorsed by, or supported by the Immich project, its maintainers, or FUTO.
+
+You need your own (or your administrator's) Immich v4.0+ server to use this app. The app does not include a server, hosting, or an Immich account.
+
+WHAT IT DOES
+- Native resumable uploads: uses the stock Immich v4.0+ /api/uploads protocol (IETF resumable uploads draft 11).
+- Built for large files and unreliable connections: resumes from the server's confirmed byte offset after network drops, app kills, device reboots or app data/cache clears.
+- Cloudflare Tunnel friendly: sends 85 MiB chunks by default (safely under a 100 MiB single-request limit) and automatically shrinks chunk size on HTTP 413 down to a 1 MiB floor.
+- Works with older servers too: falls back to standard single-request /api/assets uploads on Immich v3.x, and includes a "Use standard uploads" toggle in Backup Options.
+- Background backup on Android: foreground and WorkManager background uploads with a persistent progress notification.
+- Gallery and album browsing, backup overview, map view and the familiar Immich mobile interface.
+- Private by design: no analytics, no advertising IDs, no telemetry and no crash reporting. The app talks only to the Immich server you configure; map tiles come from the map style URL your server provides, and GitHub is contacted only when you choose to download a release or open a link.
+- Open source under AGPL-3.0: inspect the code, releases and build checks in the GitHub repository.
+
+REQUIREMENTS
+- A stock, unmodified Immich v4.0+ server exposing /api/uploads for resumable uploads. Immich v3.x servers work in standard-upload mode with a warning.
+- Android 8.0 or newer.
+- Installs alongside the official Immich app (app.alextran.immich) and older RUFH builds (app.alextran.immich.rufh) under its own package id (io.github.avonwilliams.rufh) and data, so you can switch back once the official app supports resumable uploads.
+- When migrating from an older RUFH build, sign in again in RUFH client for Immich and uninstall the older app. Do not run backups in more than one Immich client at the same time.
+
+RUFH client for Immich is a temporary bridge until the official Immich mobile app supports resumable uploads. Source code, documentation, checksums and security reporting: https://github.com/AvonWilliams/immich-rufh-app

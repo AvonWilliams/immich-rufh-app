@@ -1,6 +1,6 @@
-# RUFH Immich — Install & User Guide
+# RUFH client for Immich — Install & User Guide
 
-RUFH Immich is an unofficial mobile app for stock, unmodified Immich `v4.0+` servers. It installs beside the
+RUFH client for Immich is an unofficial mobile app for stock, unmodified Immich `v4.0+` servers. It installs beside the
 official Immich app and uses the server's native resumable upload endpoints (`/api/uploads`).
 
 See also: [README](../README.md) · [Upgrading from rufh-v37](UPGRADING-FROM-V37.md) · [Immich v4 vs rufh-v37](V4-VS-V37.md) ·
@@ -9,13 +9,19 @@ See also: [README](../README.md) · [Upgrading from rufh-v37](UPGRADING-FROM-V37
 ## Android installation
 
 - **Where to download:** the APK from [GitHub Releases](https://github.com/AvonWilliams/immich-rufh-app/releases).
+  Each release also attaches an Android App Bundle (`.aab`) for the Play Store; Android users installing by hand use
+  the `.apk`.
 - **Requirements:** Android 8.0 or newer (minSdk 26).
-- **Side-by-side install:** package id `app.alextran.immich.rufh` with launcher name **RUFH Immich**. It installs
-  beside the official Immich app (`app.alextran.immich`) with its own data.
-- **Upgrading from an older RUFH Android app:** the package id and signing certificate are unchanged, so the new
-  APK installs in place over the retired RUFH v37 app and keeps its local app data.
-- **Do not run two backups at once.** If you keep both the official Immich app and RUFH Immich installed, disable
-  automatic backup in one of them so they do not upload the same files simultaneously.
+- **Side-by-side install:** package id `io.github.avonwilliams.rufh` with launcher name **RUFH client for Immich**.
+  It installs beside the official Immich app (`app.alextran.immich`) and older RUFH Android builds
+  (`app.alextran.immich.rufh`, such as `rufh-v37` and `rufh-v1`), each with its own data.
+- **Migrating from an older RUFH Android app (`rufh-v37` or `rufh-v1`):** the package id changed from
+  `app.alextran.immich.rufh` to `io.github.avonwilliams.rufh`, so `RUFH client for Immich` installs side by side
+  instead of updating the old app in place. Sign in again in `RUFH client for Immich`, check that your library and
+  backup settings carried over from the server, then uninstall the older app.
+- **Do not run two backups at once.** If you keep the official Immich app or an older RUFH build installed alongside
+  `RUFH client for Immich`, disable automatic backup in the other apps so they do not upload the same files
+  simultaneously.
 
 ### Obtainium
 
@@ -135,7 +141,7 @@ built and exercised on the iOS Simulator only.
   removed before it will sign.
 - **Verify:** `shasum -a 256 -c <downloaded-file>.sha256` on macOS (`sha256sum -c` on Linux).
 - **Requirements:** iOS 15 or later (home-screen widget needs iOS 17, share extension needs iOS 16). Bundle id
-  `app.alextran.immich.rufh`, display name **RUFH Immich**; installs beside the official app.
+  `io.github.avonwilliams.rufh`, display name **RUFH client for Immich**; installs beside the official app.
 - **Limits:** foreground uploads are resumable; background uploads are **not** resumable and still use
   single-request `/api/assets` (so behind a Cloudflare tunnel they cannot send files larger than 100 MiB). Photos
   that must first download from iCloud Photos are untested.
@@ -144,16 +150,16 @@ built and exercised on the iOS Simulator only.
 
 ## Switching back to the official Immich app later
 
-Once the official Immich mobile app supports resumable uploads through `/api/uploads`, you can leave RUFH Immich:
+Once the official Immich mobile app supports resumable uploads through `/api/uploads`, you can leave RUFH client for Immich:
 
 1. Install or update the official Immich app and log in to your server.
 2. Let it finish scanning, hashing and syncing your existing assets (so it knows what is already uploaded).
-3. Disable backup in, or uninstall, RUFH Immich.
+3. Disable backup in, or uninstall, RUFH client for Immich.
 4. Confirm no backup is running in both apps at the same time.
 
 ## Reporting issues
 
-- **RUFH app issues:** open an issue at
+- **RUFH client for Immich issues:** open an issue at
   [AvonWilliams/immich-rufh-app/issues](https://github.com/AvonWilliams/immich-rufh-app/issues). Include your
   Immich server version, app version, reverse proxy type (if any), and sanitized logs. Remove tokens, passwords,
   server addresses and personal data from logs before posting.

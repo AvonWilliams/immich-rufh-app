@@ -1,14 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 💬 RUFH Immich questions and support (Discord)
+  - name: 💬 RUFH client for Immich questions and support (Discord)
     url: https://discord.gg/Wk5yu89vD2
-    about: Ask questions about RUFH Immich, release verification, or testing the iOS pre-release builds.
-  - name: 🛡️ Report a security vulnerability in the RUFH app
+    about: Ask questions about RUFH client for Immich, release verification, or testing the iOS pre-release builds.
+  - name: 🛡️ Report a security vulnerability in RUFH client for Immich
     url: https://github.com/AvonWilliams/immich-rufh-app/security/policy
     about: Please report vulnerabilities privately, not in a public issue. Read SECURITY.md first.
   - name: 🐛 Immich server, web, CLI, or official app bug
     url: https://github.com/immich-app/immich/issues
-    about: This repository only ships the RUFH mobile app. Report bugs that also happen with an unmodified Immich server and the official Immich app upstream instead.
+    about: This repository only ships RUFH client for Immich. Report bugs that also happen with an unmodified Immich server and the official Immich app upstream instead.
   - name: 🗄️ Upgrading from the retired RUFH v37 server fork
     url: https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/UPGRADING-FROM-V37.md
-    about: The old rufh-for-immich repository is retired and archived. Read the v37 → v4 rollback/upgrade guide for moving to the stock Immich v4 server and the RUFH mobile app.
+    about: The old rufh-for-immich repository is retired and archived. Read the v37 → v4 rollback/upgrade guide for moving to the stock Immich v4 server and RUFH client for Immich.

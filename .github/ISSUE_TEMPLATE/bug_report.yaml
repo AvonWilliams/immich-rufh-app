@@ -1,5 +1,5 @@
-name: "Bug report (RUFH Immich app)"
-description: "Report a bug in the RUFH Immich Android or iOS mobile app"
+name: "Bug report (RUFH client for Immich app)"
+description: "Report a bug in the RUFH client for Immich Android or iOS mobile app"
 labels: ["bug"]
 body:
   - type: markdown
@@ -7,7 +7,7 @@ body:
       value: |
         ## Before you open an issue
 
-        - This repository ships **only the RUFH Immich mobile app** (the Immich server stays stock `v4.0+`). If a bug also happens with the official Immich app or on the server/web UI, report it upstream at https://github.com/immich-app/immich/issues.
+        - This repository ships **only the RUFH client for Immich mobile app** (the Immich server stays stock `v4.0+`). If a bug also happens with the official Immich app or on the server/web UI, report it upstream at https://github.com/immich-app/immich/issues.
         - Never post secrets, API keys, passwords, or private hostnames you don't want public. Redact logs before pasting.
         - Security vulnerabilities must be reported privately via [SECURITY.md](https://github.com/AvonWilliams/immich-rufh-app/blob/main/SECURITY.md), never in a public issue.
 
@@ -18,7 +18,7 @@ body:
       options:
         - label: I searched existing issues (open and closed) and this is not a duplicate.
           required: true
-        - label: I confirmed this is a RUFH mobile app issue (not a stock server/web UI issue).
+        - label: I confirmed this is a RUFH client for Immich mobile app issue (not a stock server/web UI issue).
           required: true
 
   - type: dropdown
@@ -35,8 +35,8 @@ body:
   - type: input
     id: app_version
     attributes:
-      label: RUFH Immich release & app version
-      placeholder: rufh-v1 (4.0.0+4000099)
+      label: RUFH client for Immich release & app version
+      placeholder: rufh-v2 (4.0.0+4000100)
     validations:
       required: true
 

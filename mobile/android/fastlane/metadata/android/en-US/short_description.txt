@@ -1,1 +1,1 @@
-This is a client app for the self-hostable Immich Server
+Unofficial resumable chunked photo uploader for stock Immich v4.0+ servers.

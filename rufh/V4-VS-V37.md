@@ -1,6 +1,6 @@
 # Stock Immich `v4.0` vs the Retired `rufh-v37`
 
-A plain-English comparison of stock official Immich `v4.0` (used with the RUFH Immich app) and the retired
+A plain-English comparison of stock official Immich `v4.0` (used with RUFH client for Immich) and the retired
 `rufh-v37` server + app fork (based on Immich `v3.4.3`).
 
 ## Strengths of stock Immich `v4.0`
@@ -52,5 +52,5 @@ These were features of the `rufh-v37` fork server. They are **not** patched here
 Maintaining a ~16,000-line server fork and custom Docker images to cover these remaining server-side edge cases
 is not sustainable for a volunteer project. They are better raised as targeted improvements upstream in Immich.
 Keeping the server stock gives users official multi-arch images, normal upstream upgrades and security fixes,
-while the RUFH Immich app covers the practical client-side gaps — and can be retired once official Immich mobile
+while RUFH client for Immich covers the practical client-side gaps — and can be retired once official Immich mobile
 supports resumable uploads.

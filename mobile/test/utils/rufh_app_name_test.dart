@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const name = 'RUFH Immich';
+  const name = 'RUFH client for Immich';
   String read(String path) => File(path).readAsStringSync();
 
   test('the Android launcher shows the name', () {

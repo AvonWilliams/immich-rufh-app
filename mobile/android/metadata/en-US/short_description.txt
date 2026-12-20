@@ -1,1 +1,1 @@
-Self-hosted photo and video backup solution directly from your mobile phone.
+Unofficial resumable chunked photo uploader for stock Immich v4.0+ servers.

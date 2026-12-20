@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:immich_mobile/extensions/build_context_extensions.dart';
+import 'package:immich_mobile/extensions/platform_extensions.dart';
 import 'package:immich_mobile/generated/translations.g.dart';
 import 'package:immich_mobile/models/auth/auxilary_endpoint.model.dart';
 import 'package:immich_mobile/providers/infrastructure/settings.provider.dart';
@@ -25,10 +26,13 @@ class NetworkingSettings extends HookConsumerWidget {
     });
 
     Future<void> checkWifiReadPermission() async {
-      final [hasLocationInUse, hasLocationAlways] = await Future.wait([
-        ref.read(networkProvider.notifier).getWifiReadPermission(),
-        ref.read(networkProvider.notifier).getWifiReadBackgroundPermission(),
-      ]);
+      final network = ref.read(networkProvider.notifier);
+      final hasLocationInUse = await network.getWifiReadPermission();
+      final hasLocationAlways = CurrentPlatform.isAndroid || await network.getWifiReadBackgroundPermission();
+
+      if (!context.mounted) {
+        return;
+      }
 
       bool? isGrantLocationAlwaysPermission;
 

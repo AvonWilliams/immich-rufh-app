@@ -1,1 +1,1 @@
-Immich
+RUFH client for Immich

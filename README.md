@@ -2,11 +2,11 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="rufh/assets/rufh-immich-logo-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="rufh/assets/rufh-immich-logo-light.svg">
-    <img src="rufh/assets/rufh-immich-logo-light.svg" alt="RUFH Immich" width="340">
+    <img src="rufh/assets/rufh-immich-logo-light.svg" alt="RUFH client for Immich" width="340">
   </picture>
 </p>
 
-# RUFH Immich
+# RUFH client for Immich
 
 Unofficial Immich v4 mobile app adding resumable chunked uploads for stock Immich v4.0+ servers.
 
@@ -21,21 +21,21 @@ Unofficial Immich v4 mobile app adding resumable chunked uploads for stock Immic
 [Retired Server Fork](https://github.com/AvonWilliams/rufh-for-immich)
 
 > [!IMPORTANT]
-> **Unofficial project and temporary bridge.** RUFH Immich is a community-built mobile app for [Immich](https://immich.app);
+> **Unofficial project and temporary bridge.** RUFH client for Immich is a community-built mobile app for [Immich](https://immich.app);
 > it is not affiliated with, endorsed by, or supported by the Immich project or its maintainers. Official Immich `v4.0.0` now
 > ships server-side resumable uploads through its native `/api/uploads` endpoints, so the previous
 > [`AvonWilliams/rufh-for-immich`](https://github.com/AvonWilliams/rufh-for-immich) server + app fork (`rufh-v37`) is retired.
 > This repository keeps `server/` **completely unmodified** — stock official Immich `v4.0.0` — and supplies only the adapted
-> mobile app, **RUFH Immich**, until the official Immich mobile app uses `/api/uploads`. Once the official app supports
+> mobile app, **RUFH client for Immich**, until the official Immich mobile app uses `/api/uploads`. Once the official app supports
 > resumable uploads, install it and stop using this bridge app.
 
 > [!WARNING]
 > Don't install unofficial builds from the internet without checking them first. Read the diff, release workflows and scripts,
-> or ask someone you trust (or an LLM as a starting point, not a guarantee) to review them before installing the app on your
-> phone.
+> or ask someone you trust — or use an AI chat tool for a first look (a starting point, not a guarantee) — before installing
+> the app on your phone.
 
 <details>
-<summary>Sample LLM safety-review prompt</summary>
+<summary>Sample AI safety-review prompt</summary>
 
 ```text
 I run an unmodified official Immich v4 server and may install this unofficial mobile app: https://github.com/AvonWilliams/immich-rufh-app (the release I plan to install).
@@ -43,7 +43,7 @@ Read the diff against official Immich v4.0.0, the mobile code, release workflows
 1. In plain English: verify whether `server/` is truly untouched, what the mobile app changes compared to official Immich v4.0.0, what data or credentials it sends over the network (and to which hosts), how I switch back to the official app, and what local app state stays behind.
 2. List anything destructive, surprising, security-relevant or inconsistent with the docs, with file and line.
 3. Check each issue against official Immich v4.0.0. Label it "added by this fork" or "same in Immich". List both, but score only what this fork adds or changes.
-4. Give each area a score from 1 to 10 and mark it better, same or worse than official Immich, with a one-line reason: code safety, build and supply chain (APK signing, workflows, attestations), reversibility, data and privacy, docs, release process. If you could not check an area, say so instead of scoring it.
+4. Give each area a score from 1 to 10 and mark it better, same or worse than official Immich, with a one-line reason: code safety, build and supply chain (APK/AAB signing, workflows, attestations), reversibility, data and privacy, docs, release process. If you could not check an area, say so instead of scoring it.
 5. Finish with an overall score and a recommendation: install, wait or avoid.
 ```
 
@@ -55,11 +55,11 @@ Read the diff against official Immich v4.0.0, the mobile code, release workflows
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="rufh/assets/upload-architecture-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="rufh/assets/upload-architecture-light.svg">
-    <img src="rufh/assets/upload-architecture-light.svg" alt="Upload architecture: RUFH Immich sends resumable /api/uploads chunks to a stock Immich v4.0+ server with standard /api/assets fallback; official Immich clients send standard single-request POST /api/assets" width="100%">
+    <img src="rufh/assets/upload-architecture-light.svg" alt="Upload architecture: RUFH client for Immich sends resumable /api/uploads chunks to a stock Immich v4.0+ server with standard /api/assets fallback; official Immich clients send standard single-request POST /api/assets" width="100%">
   </picture>
 </p>
 
-RUFH Immich probes `OPTIONS /api/uploads`, creates an upload with `POST /api/uploads`, sends `PATCH` chunks (85 MiB by
+RUFH client for Immich probes `OPTIONS /api/uploads`, creates an upload with `POST /api/uploads`, sends `PATCH` chunks (85 MiB by
 default, shrinking on `413`), resumes from the server's confirmed byte offset with `HEAD` after drops, and writes iOS `mobile-app`
 metadata with `PUT /api/assets/:id/metadata` when present. It falls back to standard single-request `POST /api/assets` on
 Immich v3.x servers, when the manual **Use standard uploads** toggle is on, or for iOS background uploads; stock Immich
@@ -99,11 +99,11 @@ Immich v3.x servers, when the manual **Use standard uploads** toggle is on, or f
 
 | App | Server | Resumable uploads (`/api/uploads`) | Notes |
 | --- | --- | --- | --- |
-| **RUFH Immich** — Android (`app.alextran.immich.rufh`) | **Stock Immich v4.0+** | Yes | Primary target. Foreground and WorkManager background uploads. |
-| **RUFH Immich** — iOS (`app.alextran.immich.rufh`) | **Stock Immich v4.0+** | Foreground only | Experimental pre-release; Simulator-tested only, no physical iPhone testing. iOS background uploads use standard `/api/assets`. |
-| **RUFH Immich** | **Stock Immich v3.x** | No | Shows a warning banner and uses standard single-request uploads. |
-| **RUFH Immich** | **Retired `rufh-v37` server** (Immich v3.4.3) | No | The old custom `/api/upload` protocol is not supported. Roll back to stock v3.4.3 and upgrade the server to v4.0+ first — see [Upgrading from rufh-v37](rufh/UPGRADING-FROM-V37.md). |
-| **Official Immich v4.0.0 app** (`app.alextran.immich`) | **Stock Immich v4.0+** | No | Still uploads with single-request `POST /api/assets`. Installs side by side with RUFH Immich; disable backup in one of them. |
+| **RUFH client for Immich** — Android (`io.github.avonwilliams.rufh`) | **Stock Immich v4.0+** | Yes | Primary target. Foreground and WorkManager background uploads. |
+| **RUFH client for Immich** — iOS (`io.github.avonwilliams.rufh`) | **Stock Immich v4.0+** | Foreground only | Experimental pre-release; Simulator-tested only, no physical iPhone testing. iOS background uploads use standard `/api/assets`. |
+| **RUFH client for Immich** | **Stock Immich v3.x** | No | Shows a warning banner and uses standard single-request uploads. |
+| **RUFH client for Immich** | **Retired `rufh-v37` server** (Immich v3.4.3) | No | The old custom `/api/upload` protocol is not supported. Roll back to stock v3.4.3 and upgrade the server to v4.0+ first — see [Upgrading from rufh-v37](rufh/UPGRADING-FROM-V37.md). |
+| **Official Immich v4.0.0 app** (`app.alextran.immich`) | **Stock Immich v4.0+** | No | Still uploads with single-request `POST /api/assets`. Installs side by side with RUFH client for Immich; disable backup in one of them. |
 
 The `/api/uploads` API is marked **Alpha** in Immich `v4.0.0`. A future `4.x` server update may change its behaviour; the
 app's **Use standard uploads** toggle (and automatic fallback) covers such a change.
@@ -113,14 +113,18 @@ app's **Use standard uploads** toggle (and automatic fallback) covers such a cha
 ### Prerequisites
 
 - **Server:** stock unmodified Immich `v4.0+` with `/api/uploads`; Immich `v3.x` works in standard-upload mode with a warning.
-- **Android:** Android 8.0 or newer (minSdk 26). Package id `app.alextran.immich.rufh`; installs beside the official Immich
-  app (`app.alextran.immich`). Do not run two backups at once.
+- **Android:** Android 8.0 or newer (minSdk 26). Package id `io.github.avonwilliams.rufh`; installs beside the official
+  Immich app (`app.alextran.immich`) and older RUFH Android builds (`app.alextran.immich.rufh`, such as `rufh-v37` and
+  `rufh-v1`). Migrating from either older app means signing in again in RUFH client for Immich and uninstalling the older
+  app; do not run two backups at once.
 - **iOS:** iOS 15 or newer (home-screen widget needs iOS 17, share extension iOS 16), **experimental pre-release** tested on
   the iOS Simulator only — never installed on a physical iPhone.
 
 Download the Android APK and its `.sha256` sidecar from
-[GitHub Releases](https://github.com/AvonWilliams/immich-rufh-app/releases/latest) into the same folder. For example, `rufh-v1`
-ships `rufh-immich-4.0.0-4000099-rufh-v1.apk`; substitute `<apk>` and `<tag>` for the release you download.
+[GitHub Releases](https://github.com/AvonWilliams/immich-rufh-app/releases/latest) into the same folder. Starting with
+`rufh-v2`, each release also attaches an Android App Bundle (`.aab`) for the Play Store; Android users installing by hand
+use the `.apk`. For example, `rufh-v2` ships `rufh-immich-4.0.0-4000100-rufh-v2.apk`; substitute `<apk>` and `<tag>` for
+the release you download.
 
 ```sh
 sha256sum -c <apk>.sha256   # expects: <apk>: OK
@@ -141,7 +145,7 @@ upload-mode behaviour and switching back to the official app. Coming from the re
 
 ## Supply chain & privacy
 
-- **No telemetry:** RUFH Immich has no analytics, advertising or crash-reporting SDK. It talks only to the Immich server you
+- **No telemetry:** RUFH client for Immich has no analytics, advertising or crash-reporting SDK. It talks only to the Immich server you
   configure; map view tiles come from the map style URL your server provides, and update checks or release downloads contact
   GitHub only when you choose.
 - **Stock server enforced in CI:** `RUFH App CI` verifies `git diff v4.0.0 HEAD -- server/` is empty, so `server/` remains
@@ -150,9 +154,11 @@ upload-mode behaviour and switching back to the official app. Coming from the re
   a full commit SHA; CI fails if any action is unpinned or the fork's YAML or shell scripts are invalid.
 - **Release artifact gate:** `.github/scripts/rufh-apk-check.sh` checks package id, version code, launcher label,
   non-debuggable flag, ABIs, native libraries, size, signing certificate and SHA-256 before an APK can be attached to a
-  release.
-- **Manual publishing and provenance:** the tag-triggered `rufh-release.yml` workflow builds and signs the APK, generates SLSA
-  build provenance attestations on public repositories, and creates a draft release that the maintainer publishes by hand.
+  release, and `.github/scripts/rufh-aab-check.sh` checks the Play Store `.aab` bundle structure, native libraries, 16 KB
+  ELF alignment, size and SHA-256.
+- **Manual publishing and provenance:** the tag-triggered `rufh-release.yml` workflow builds and signs the APK and AAB,
+  generates SLSA build provenance attestations on public repositories, and creates a draft release that the maintainer
+  publishes by hand.
 - **Responsible disclosure:** report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), never in a public
   issue.
 
@@ -161,8 +167,9 @@ upload-mode behaviour and switching back to the official app. Coming from the re
 | Document | Contents |
 | --- | --- |
 | [Install & User Guide](rufh/INSTALL.md) | Android and iOS installation, download verification, upload modes, resume and fallback behaviour, server settings, switching back |
-| [Upgrading from rufh-v37](rufh/UPGRADING-FROM-V37.md) | Moving from the retired `rufh-v37` server + app fork to stock Immich v4.0+ and RUFH Immich |
+| [Upgrading from rufh-v37](rufh/UPGRADING-FROM-V37.md) | Moving from the retired `rufh-v37` server + app fork to stock Immich v4.0+ and RUFH client for Immich |
 | [Immich v4 vs rufh-v37](rufh/V4-VS-V37.md) | Plain-English comparison of stock Immich v4.0 and the retired fork, including what the app covers client-side |
+| [Changelog](rufh/CHANGELOG.md) | Release history and changes in each RUFH client for Immich build |
 | [Security](SECURITY.md) | Repository scope, private vulnerability reporting, and privacy and network traffic |
 | [Retired server fork](https://github.com/AvonWilliams/rufh-for-immich) | The retired `rufh-v37` server fork and its migration guide |
 

@@ -19,8 +19,8 @@ platform :ios do
   # Constants
   TEAM_ID = ENV["RUFH_IOS_TEAM_ID"] || ENV["FASTLANE_TEAM_ID"]
   CODE_SIGN_IDENTITY = ENV["RUFH_IOS_CODE_SIGN_IDENTITY"] || "Apple Distribution"
-  BASE_BUNDLE_ID = ENV["RUFH_IOS_BUNDLE_ID"] || "app.alextran.immich.rufh"
-  GROUP_ID       = ENV["RUFH_IOS_GROUP_ID"] || "group.app.immich.rufh.share"
+  BASE_BUNDLE_ID = ENV["RUFH_IOS_BUNDLE_ID"] || "io.github.avonwilliams.rufh"
+  GROUP_ID       = ENV["RUFH_IOS_GROUP_ID"] || "group.io.github.avonwilliams.rufh.share"
   DEV_BUNDLE_ID  = ENV["RUFH_IOS_DEV_BUNDLE_ID"] || "#{BASE_BUNDLE_ID}.dev"
   DEV_GROUP_ID   = ENV["RUFH_IOS_DEV_GROUP_ID"] || GROUP_ID
 

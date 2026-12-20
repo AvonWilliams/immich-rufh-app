@@ -1,14 +1,14 @@
-# Upgrading from `rufh-v37` to Stock Immich `v4.0` + RUFH Immich
+# Upgrading from `rufh-v37` to Stock Immich `v4.0` + RUFH client for Immich
 
 This guide moves you from the retired `rufh-v37` fork (server + app on Immich `v3.4.3`) to a stock official
-Immich `v4.0+` server with the RUFH Immich mobile app. It includes every rollback step you need; the retired
+Immich `v4.0+` server with the RUFH client for Immich mobile app. It includes every rollback step you need; the retired
 fork's [MIGRATION.md](https://github.com/AvonWilliams/rufh-for-immich/blob/main/rufh/MIGRATION.md) is kept as
 background reference.
 
 > [!WARNING]
-> **Rule #1 — upgrade your server back to stock Immich `v4.0+` BEFORE installing this v4 app.** The RUFH v4 app
-> does not speak `rufh-v37`'s old `/api/upload` protocol. Against a `rufh-v37` server it only shows a warning and
-> uses standard uploads.
+> **Rule #1 — upgrade your server back to stock Immich `v4.0+` BEFORE installing this v4 app.** RUFH client for
+> Immich does not speak `rufh-v37`'s old `/api/upload` protocol. Against a `rufh-v37` server it only shows a warning
+> and uses standard uploads.
 
 **Step 1 — Back up first.** Take an independent backup of your database and media library (for example a stopped
 `pg_dump` or the fork's backup command, plus a media copy or snapshot), and verify you can restore them. A database
@@ -56,10 +56,11 @@ Then follow these rules:
 using the official `ghcr.io/immich-app/immich-server:v4.0.0+` image and its matching Redis/Valkey and PostgreSQL
 images. Do not keep the old fork image or compose override.
 
-**Step 5 — Install the RUFH v4 Android APK.** Download it from
+**Step 5 — Install the RUFH client for Immich Android APK.** Download it from
 [GitHub Releases](https://github.com/AvonWilliams/immich-rufh-app/releases) and verify it as described in
-[INSTALL.md](INSTALL.md). On Android it has the same package id (`app.alextran.immich.rufh`) and signing
-certificate as the old RUFH Android app, so it upgrades in place and keeps local app data — or you can do a clean
-install. If you also keep the official Immich app installed, disable backup in one of them. If you track releases
-with **Obtainium**, switch your tracked repo URL from `AvonWilliams/rufh-for-immich` (retired) to
+[INSTALL.md](INSTALL.md). Its package id is now `io.github.avonwilliams.rufh`, changed from
+`app.alextran.immich.rufh` used by `rufh-v37` and `rufh-v1`, so it installs side by side with the older app instead
+of updating it in place. Sign in again in RUFH client for Immich, confirm your library loads from the server, then
+uninstall the older app; disable backup in any other Immich client so two backups do not run at once. If you track
+releases with **Obtainium**, switch your tracked repo URL from `AvonWilliams/rufh-for-immich` (retired) to
 `AvonWilliams/immich-rufh-app`, keeping **Include prereleases** off.

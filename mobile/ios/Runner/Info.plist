@@ -6,8 +6,8 @@
     <string>$(CUSTOM_GROUP_ID)</string>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
-      <string>app.alextran.immich.rufh.background.refreshUpload</string>
-      <string>app.alextran.immich.rufh.background.processingUpload</string>
+      <string>io.github.avonwilliams.rufh.background.refreshUpload</string>
+      <string>io.github.avonwilliams.rufh.background.processingUpload</string>
     </array>
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true />
@@ -15,7 +15,7 @@
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
     <!-- The fork's own launcher name, so both apps can be told apart on a device. -->
-    <string>RUFH Immich</string>
+    <string>RUFH client for Immich</string>
     <key>CFBundleDocumentTypes</key>
     <array>
       <dict>

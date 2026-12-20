@@ -50,7 +50,7 @@ class BootstrapErrorWidget extends StatelessWidget {
       assetLoader: const CodegenLoader(),
       child: Builder(
         builder: (lCtx) => MaterialApp(
-          title: 'RUFH Immich',
+          title: 'RUFH client for Immich',
           debugShowCheckedModeBanner: true,
           localizationsDelegates: [...lCtx.localizationDelegates, ...fallbackLocalizationDelegates],
           supportedLocales: lCtx.supportedLocales,
@@ -170,13 +170,13 @@ class _BottomPanelState extends State<_BottomPanel> {
             _ActionLink(
               icon: Icons.chat_bubble_outline,
               label: context.t.discord,
-              onTap: () => launchUrl(Uri.parse('https://discord.immich.app/'), mode: LaunchMode.externalApplication),
+              onTap: () => launchUrl(Uri.parse('https://discord.gg/Wk5yu89vD2'), mode: LaunchMode.externalApplication),
             ),
             _ActionLink(
               icon: Icons.bug_report_outlined,
               label: context.t.profile_drawer_github,
               onTap: () => launchUrl(
-                Uri.parse('https://github.com/immich-app/immich/issues'),
+                Uri.parse('https://github.com/AvonWilliams/immich-rufh-app/issues'),
                 mode: LaunchMode.externalApplication,
               ),
             ),

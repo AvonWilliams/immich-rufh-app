@@ -2,7 +2,7 @@
 
 ## What this repository covers
 
-RUFH Immich is the unofficial **mobile app** fork in this repository: the official Immich `v4.0.0`
+RUFH client for Immich is the unofficial **mobile app** fork in this repository: the official Immich `v4.0.0`
 mobile app adapted to use a stock Immich `v4.0+` server's native `/api/uploads` resumable upload
 endpoints.
 
@@ -14,10 +14,10 @@ project, not here:
 - Immich security policy: <https://github.com/immich-app/immich/security/policy>
 - Immich issues: <https://github.com/immich-app/immich/issues>
 
-If you are not sure whether a problem is in the RUFH mobile app or in stock Immich, report it here
+If you are not sure whether a problem is in RUFH client for Immich or in stock Immich, report it here
 and mention whether it also happens in the official Immich `v4.0.0` app.
 
-## Reporting a vulnerability in the RUFH mobile app
+## Reporting a vulnerability in RUFH client for Immich
 
 Please report vulnerabilities privately through GitHub's private vulnerability reporting:
 
@@ -29,7 +29,7 @@ maintainer through the [Discord server](https://discord.gg/Wk5yu89vD2) and ask f
 
 Useful details to include:
 
-- The RUFH Immich release tag or APK/iOS file you tested, and the platform (Android or iOS).
+- The RUFH client for Immich release tag or APK/AAB/iOS file you tested, and the platform (Android or iOS).
 - The Immich server version and setup (for example, whether a reverse proxy sits in front of it).
 - The steps that reproduce the problem, what an attacker could do, and whether the official Immich
   `v4.0.0` app has the same behaviour.
@@ -41,7 +41,7 @@ basis, and a fix and disclosure timeline will be agreed with the reporter.
 
 ## Privacy and network traffic
 
-RUFH Immich has no analytics, advertising or crash-reporting SDK. It does not send your credentials,
+RUFH client for Immich has no analytics, advertising or crash-reporting SDK. It does not send your credentials,
 photos, metadata or backups to the fork author or to any third party other than the Immich server
 you configure.
 
@@ -52,4 +52,4 @@ when you choose to do that.
 
 Release files are published as drafts that the maintainer publishes by hand, with SHA-256 checksums
 and, on public repositories, GitHub build provenance attestations. Verification commands are in the
-release notes and in the [Install & User Guide](rufh/INSTALL.md).
+release notes and in the project README.

@@ -7,7 +7,7 @@ import WidgetKit
 struct MemoryConfigurationAppIntent: WidgetConfigurationIntent {
   static var title: LocalizedStringResource { "Memories" }
   static var description: IntentDescription {
-    "See memories from RUFH Immich."
+    "See memories from RUFH client for Immich."
   }
 
   @Parameter(title: "Always Display in Full Color", default: false)
@@ -175,6 +175,6 @@ struct ImmichMemoryWidget: Widget {
 
     // widget picker info
     .configurationDisplayName("Memories")
-    .description("See memories from RUFH Immich.")
+    .description("See memories from RUFH client for Immich.")
   }
 }

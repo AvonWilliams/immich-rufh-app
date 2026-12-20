@@ -30,8 +30,8 @@ if (( 10#$expected_code < 10#$min_code )); then
   exit 1
 fi
 
-expected_package=${EXPECTED_PACKAGE:-app.alextran.immich.rufh}
-expected_label=${EXPECTED_LABEL:-RUFH Immich}
+expected_package=${EXPECTED_PACKAGE:-io.github.avonwilliams.rufh}
+expected_label=${EXPECTED_LABEL:-RUFH client for Immich}
 expected_cert=${EXPECTED_CERT:-4B0475FF85A383E6F5F339E5BB9B5D67480F763D22527FA4531FCE381AADEB82}
 max_bytes=${MAX_BYTES:-209715200} # 200 MiB; the universal APK is about 180 MiB
 expected_abis=(arm64-v8a armeabi-v7a x86_64)

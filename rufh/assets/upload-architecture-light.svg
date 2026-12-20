@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="980" height="390" viewBox="0 0 980 390" role="img" aria-labelledby="arch-light-title arch-light-desc">
-  <title id="arch-light-title">RUFH Immich upload architecture</title>
-  <desc id="arch-light-desc">The RUFH Immich mobile app uploads to a stock Immich v4.0+ server over resumable /api/uploads (IETF draft 11): OPTIONS probe, POST create, PATCH 85 MiB chunks that halve to 1 MiB on 413, HEAD resume after drops, and PUT /api/assets/:id/metadata. It falls back to POST /api/assets on Immich v3.x servers, when the manual standard-upload toggle is on, or for iOS background uploads. Official Immich app, web and CLI use standard single-request POST /api/assets.</desc>
+  <title id="arch-light-title">RUFH client for Immich upload architecture</title>
+  <desc id="arch-light-desc">The RUFH client for Immich mobile app uploads to a stock Immich v4.0+ server over resumable /api/uploads (IETF draft 11): OPTIONS probe, POST create, PATCH 85 MiB chunks that halve to 1 MiB on 413, HEAD resume after drops, and PUT /api/assets/:id/metadata. It falls back to POST /api/assets on Immich v3.x servers, when the manual standard-upload toggle is on, or for iOS background uploads. Official Immich app, web and CLI use standard single-request POST /api/assets.</desc>
   <defs>
     <marker id="arch-light-arrow-primary" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M0,0 L10,5 L0,10 Z" fill="#4251B0"/>
@@ -12,7 +12,7 @@
   </defs>
   <g>
     <rect x="16" y="14" width="264" height="198" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-    <rect x="32" y="14" width="48" height="4" rx="2" fill="#B11D17"/>
+    <rect x="32" y="14" width="48" height="4" rx="2" fill="#C81E2B"/>
     <rect x="16" y="226" width="264" height="108" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
     <rect x="700" y="14" width="264" height="320" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
     <line x1="32" y1="106" x2="264" y2="106" stroke="#cbd5e1" stroke-width="1"/>
@@ -27,8 +27,8 @@
     <line x1="300" y1="364" x2="331" y2="364" stroke="#475569" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arch-light-arrow-secondary)"/>
   </g>
   <g>
-    <text x="32" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#0f172a">RUFH Immich App</text>
-    <text x="32" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#475569">app.alextran.immich.rufh</text>
+    <text x="32" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#0f172a">RUFH client for Immich</text>
+    <text x="32" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#475569">io.github.avonwilliams.rufh</text>
     <text x="32" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#0f172a">Android: foreground + WorkManager</text>
     <text x="32" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#0f172a">iOS: foreground experimental</text>
     <text x="32" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Official Immich</text>

@@ -1,0 +1,5 @@
+Initial Google Play release of RUFH client for Immich (based on Immich v4.0.0):
+- Resumable chunked uploads over stock Immich v4.0+ native /api/uploads (85 MiB default chunks, adapts on 413 to 1 MiB)
+- Resumes from confirmed byte offset after network drops or app restarts
+- Foreground & WorkManager background backup on Android, with manual "Use standard uploads" toggle
+- Independent package ID (io.github.avonwilliams.rufh), 9-petal icon, zero telemetry, Play-compliant permissions

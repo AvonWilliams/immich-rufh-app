@@ -119,8 +119,8 @@ jobs:
             fi
           }
 
-          expect "The bundle id" "$(plist_get "$plist" CFBundleIdentifier)" "app.alextran.immich.rufh"
-          expect "The display name" "$(plist_get "$plist" CFBundleDisplayName)" "RUFH Immich"
+          expect "The bundle id" "$(plist_get "$plist" CFBundleIdentifier)" "io.github.avonwilliams.rufh"
+          expect "The display name" "$(plist_get "$plist" CFBundleDisplayName)" "RUFH client for Immich"
           expect "The version" "$(plist_get "$plist" CFBundleShortVersionString)" "$version_name"
           # Info.plist takes both values from Flutter's Generated.xcconfig, which comes from pubspec.yaml.
           build_number=$(plist_get "$plist" CFBundleVersion)
@@ -146,7 +146,7 @@ jobs:
             exit 1
           fi
 
-          for pair in "WidgetExtension.appex app.alextran.immich.rufh.Widget" "ShareExtension.appex app.alextran.immich.rufh.ShareExtension"; do
+          for pair in "WidgetExtension.appex io.github.avonwilliams.rufh.Widget" "ShareExtension.appex io.github.avonwilliams.rufh.ShareExtension"; do
             ext=${pair%% *}
             expected_id=${pair#* }
             ext_dir="$device_app/PlugIns/$ext"

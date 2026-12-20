@@ -2,7 +2,7 @@ import Foundation
 import native_video_player
 
 // Own keychain label, so the fork and the official app cannot fight over one item.
-let CLIENT_CERT_LABEL = "app.alextran.immich.rufh.client_identity"
+let CLIENT_CERT_LABEL = "io.github.avonwilliams.rufh.client_identity"
 let HEADERS_KEY = "immich.request_headers"
 let SERVER_URLS_KEY = "immich.server_urls"
 let APP_GROUP = Bundle.main.object(forInfoDictionaryKey: "AppGroupId") as! String
