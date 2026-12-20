@@ -172,6 +172,7 @@ upload-mode behaviour and switching back to the official app. Coming from the re
 | --- | :---: | --- |
 | Show **Upload mode / Use standard uploads** in both **Settings → Backup** and **Backup → options** | ✅ | Next release (`rufh-v3`) |
 | Enforce stripped Android permissions & `location` foreground service checks on `.apk` builds (`rufh-apk-check.sh` parity with `.aab`) | ✅ | Next release (`rufh-v3`) |
+| Remove unreachable legacy `rufh-v37` main-database repair hook (new app ID never upgrades in place) | ✅ | Next release (`rufh-v3`) |
 | Google Play Store closed testing & public listing (`io.github.avonwilliams.rufh`) | N/A | In progress (Play Console closed testing) |
 | Physical iPhone testing & signed iOS distribution (TestFlight / AltStore) | ❌ | Future (needs physical iPhone testing) |
 | iOS background resumable uploads (currently foreground resumable; background uses `/api/assets`) | ❌ | Future |
