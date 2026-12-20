@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RUFH Immich — Resumable Uploads for Stock Immich v4.0+</title>
+  <meta name="description" content="RUFH Immich is an unofficial mobile app that brings native resumable uploads (/api/uploads) to stock Immich v4.0+ servers until the official Immich mobile app supports them.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="assets/immich-logo.svg">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --text: #1b1b1f;
+      --muted: #52525b;
+      --border: #e4e4e7;
+      --accent: #4251b0;
+      --accent-text: #ffffff;
+      --callout-bg: #fff7ed;
+      --callout-border: #fdba74;
+      --callout-text: #7c2d12;
+      --link: #344196;
+      --radius: 12px;
+      --max-width: 960px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111114;
+        --surface: #1b1b20;
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --border: #2e2e36;
+        --accent: #5c6fd6;
+        --accent-text: #ffffff;
+        --callout-bg: #2a1a0f;
+        --callout-border: #9a5b2a;
+        --callout-text: #fde6cf;
+        --link: #accbfa;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+    }
+    a {
+      color: var(--link);
+    }
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .container {
+      width: 100%;
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    header.hero {
+      padding: 2.5rem 0 1.5rem;
+      text-align: center;
+    }
+    .wordmark {
+      display: block;
+      margin: 0 auto 1rem;
+      width: min(320px, 80vw);
+      height: auto;
+    }
+    .hero h1 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .hero .subtitle {
+      max-width: 36rem;
+      margin: 0 auto 1.5rem;
+      font-size: 1.125rem;
+      color: var(--muted);
+    }
+    .hero .subtitle strong {
+      color: var(--text);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .button {
+      display: inline-block;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .button:hover {
+      filter: brightness(0.95);
+    }
+    main {
+      padding-bottom: 2.5rem;
+    }
+    section {
+      margin-top: 2rem;
+    }
+    h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.375rem;
+      line-height: 1.3;
+    }
+    .callout {
+      padding: 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--callout-border);
+      background: var(--callout-bg);
+      color: var(--callout-text);
+    }
+    .callout p {
+      margin: 0;
+    }
+    .callout a {
+      color: inherit;
+      font-weight: 600;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    @media (min-width: 640px) {
+      .cards {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .card {
+      padding: 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .card h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1.05rem;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .links {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    @media (min-width: 640px) {
+      .links {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .links a {
+      display: block;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .links a:hover {
+      border-color: var(--accent);
+    }
+    footer {
+      padding: 1.5rem 0 2.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.875rem;
+      text-align: center;
+    }
+    footer p {
+      margin: 0.25rem 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <picture>
+        <source srcset="assets/immich-logo-inline-dark.svg" media="(prefers-color-scheme: dark)">
+        <img class="wordmark" src="assets/immich-logo-inline-light.svg" alt="RUFH Immich" width="792" height="266">
+      </picture>
+      <h1>RUFH Immich</h1>
+      <p class="subtitle">
+        Unofficial mobile app bringing native resumable uploads (<code>/api/uploads</code>) to
+        <strong>stock Immich v4.0+</strong> servers until the official Immich mobile app supports them.
+      </p>
+      <ul class="actions">
+        <li><a class="button primary" href="https://github.com/AvonWilliams/immich-rufh-app/releases">Download on GitHub Releases</a></li>
+        <li><a class="button" href="https://github.com/AvonWilliams/immich-rufh-app">View Source on GitHub</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <section aria-labelledby="bridge-heading">
+        <div class="callout">
+          <h2 id="bridge-heading">A temporary bridge</h2>
+          <p>
+            Official Immich <strong>v4.0.0</strong> now ships server-side resumable uploads through its native
+            <code>/api/uploads</code> endpoints. The old <code>AvonWilliams/rufh-for-immich</code> server fork
+            (<code>rufh-v37</code> on <code>v3.4.3</code>) is <strong>retired</strong>. This project keeps
+            <code>server/</code> <strong>100% unmodified</strong> and ships only the adapted mobile app as a
+            temporary bridge &mdash; once the official Immich mobile app supports resumable uploads, switch to it.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="facts-heading">
+        <h2 id="facts-heading">Key facts</h2>
+        <ul class="cards">
+          <li class="card">
+            <h3>Stock Server Only</h3>
+            <p>
+              Works against any unmodified official Immich v4.0+ server exposing <code>/api/uploads</code>
+              (IETF resumable uploads draft 11), with automatic fallback to standard <code>/api/assets</code>
+              on older servers or via the manual &ldquo;Use standard uploads&rdquo; toggle.
+            </p>
+          </li>
+          <li class="card">
+            <h3>Android Supported</h3>
+            <p>
+              Foreground and WorkManager background resumable uploads, 85 MiB default chunks (safely under
+              Cloudflare Tunnel&rsquo;s 100 MiB limit; auto-adapts down on <code>413</code> to a 1 MiB floor),
+              resumes from server <code>HEAD</code> offset after drops or app kills. Installs beside the
+              official app (<code>app.alextran.immich.rufh</code>) and upgrades in place over <code>rufh-v37</code>.
+            </p>
+          </li>
+          <li class="card">
+            <h3>iOS Experimental Pre-Release</h3>
+            <p>
+              Unsigned Simulator-tested pre-release only (foreground resumable only; never tested on a physical
+              iPhone; iOS background uploads use standard <code>/api/assets</code>).
+            </p>
+          </li>
+          <li class="card">
+            <h3>Verifiable &amp; Private</h3>
+            <p>
+              SHA-256 checksums, documented signing certificate fingerprint, GitHub SLSA build attestations,
+              zero analytics or telemetry &mdash; talks only to the Immich server you configure.
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="docs-heading">
+        <h2 id="docs-heading">Documentation &amp; links</h2>
+        <ul class="links">
+          <li><a href="https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/INSTALL.md">Install &amp; User Guide</a></li>
+          <li><a href="https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/UPGRADING-FROM-V37.md">Upgrading from <code>rufh-v37</code></a></li>
+          <li><a href="https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/V4-VS-V37.md">Immich v4 vs <code>rufh-v37</code></a></li>
+          <li><a href="https://github.com/AvonWilliams/immich-rufh-app/blob/main/SECURITY.md">Security &amp; Verification</a></li>
+          <li><a href="https://discord.gg/Wk5yu89vD2">Discord Community</a></li>
+          <li><a href="https://github.com/AvonWilliams/rufh-for-immich">Retired Server Fork (<code>rufh-for-immich</code>)</a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>Unofficial community project licensed under AGPL-3.0.</p>
+      <p>
+        Not affiliated with, endorsed by, or supported by the
+        <a href="https://immich.app">Immich project</a>.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

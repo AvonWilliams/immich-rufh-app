@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://avonwilliams.github.io/immich-rufh-app/sitemap.xml
