@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="390" viewBox="0 0 980 390" role="img" aria-labelledby="arch-dark-title arch-dark-desc">
+  <title id="arch-dark-title">RUFH Immich upload architecture</title>
+  <desc id="arch-dark-desc">The RUFH Immich mobile app uploads to a stock Immich v4.0+ server over resumable /api/uploads (IETF draft 11): OPTIONS probe, POST create, PATCH 85 MiB chunks that halve to 1 MiB on 413, HEAD resume after drops, and PUT /api/assets/:id/metadata. It falls back to POST /api/assets on Immich v3.x servers, when the manual standard-upload toggle is on, or for iOS background uploads. Official Immich app, web and CLI use standard single-request POST /api/assets.</desc>
+  <defs>
+    <marker id="arch-dark-arrow-primary" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#ACCBFA"/>
+    </marker>
+    <marker id="arch-dark-arrow-secondary" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="16" y="14" width="264" height="198" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+    <rect x="32" y="14" width="48" height="4" rx="2" fill="#FF6B63"/>
+    <rect x="16" y="226" width="264" height="108" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+    <rect x="700" y="14" width="264" height="320" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+    <line x1="32" y1="106" x2="264" y2="106" stroke="#30363d" stroke-width="1"/>
+    <line x1="732" y1="176" x2="932" y2="176" stroke="#30363d" stroke-width="1"/>
+    <line x1="16" y1="342" x2="964" y2="342" stroke="#30363d" stroke-width="1"/>
+  </g>
+  <g fill="none">
+    <line x1="280" y1="122" x2="697" y2="122" stroke="#ACCBFA" stroke-width="2.5" marker-end="url(#arch-dark-arrow-primary)"/>
+    <line x1="280" y1="196" x2="698" y2="196" stroke="#94a3b8" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arch-dark-arrow-secondary)"/>
+    <line x1="280" y1="284" x2="698" y2="284" stroke="#94a3b8" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arch-dark-arrow-secondary)"/>
+    <line x1="24" y1="364" x2="55" y2="364" stroke="#ACCBFA" stroke-width="2.5" marker-end="url(#arch-dark-arrow-primary)"/>
+    <line x1="300" y1="364" x2="331" y2="364" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arch-dark-arrow-secondary)"/>
+  </g>
+  <g>
+    <text x="32" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#f0f6fc">RUFH Immich App</text>
+    <text x="32" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#94a3b8">app.alextran.immich.rufh</text>
+    <text x="32" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#f0f6fc">Android: foreground + WorkManager</text>
+    <text x="32" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#f0f6fc">iOS: foreground experimental</text>
+    <text x="32" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#f0f6fc">Official Immich</text>
+    <text x="32" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#f0f6fc">App / Web / CLI</text>
+    <text x="32" y="302" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#94a3b8">Unchanged · installs side-by-side</text>
+  </g>
+  <g text-anchor="middle">
+    <text x="832" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#f0f6fc">Stock Immich</text>
+    <text x="832" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#f0f6fc">v4.0+ Server</text>
+    <text x="832" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="middle"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#94a3b8">server/</tspan><tspan fill="#94a3b8"> 100% unmodified</tspan></text>
+    <text x="832" y="200" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#ACCBFA">native /api/uploads</text>
+    <text x="832" y="222" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#94a3b8">+ /api/assets</text>
+    <text x="832" y="248" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="middle" fill="#f0f6fc">→ your Immich library</text>
+  </g>
+  <g>
+    <text x="490" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="middle" fill="#94a3b8">Proxy / Cloudflare Tunnel · 100 MiB request cap</text>
+    <text x="296" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#ACCBFA"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" fill="#ACCBFA">/api/uploads</tspan><tspan font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#ACCBFA"> (IETF draft 11)</tspan></text>
+    <text x="296" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#94a3b8"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f0f6fc">OPTIONS</tspan> probe → <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f0f6fc">POST</tspan> create → <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f0f6fc">PATCH</tspan> 85 MiB chunks</text>
+    <text x="296" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#94a3b8"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f0f6fc">413</tspan> halves chunks to 1 MiB · <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f0f6fc">HEAD</tspan> resume after drops</text>
+    <text x="296" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#94a3b8"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f0f6fc">PUT /api/assets/:id/metadata</tspan> on completion</text>
+    <text x="296" y="154" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#94a3b8"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" fill="#94a3b8">POST /api/assets</tspan><tspan font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#94a3b8"> (fallback)</tspan></text>
+    <text x="296" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#94a3b8">Immich v3.x servers · manual toggle · iOS background</text>
+    <text x="296" y="246" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#94a3b8"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" fill="#94a3b8">POST /api/assets</tspan><tspan font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#94a3b8"> (standard single-request)</tspan></text>
+    <text x="296" y="266" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#94a3b8">Official app, web and CLI · unchanged single-request</text>
+    <text x="66" y="368" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#94a3b8"><tspan font-weight="600" fill="#f0f6fc">Solid</tspan> = Resumable <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#ACCBFA">/api/uploads</tspan></text>
+    <text x="342" y="368" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#94a3b8"><tspan font-weight="600" fill="#f0f6fc">Dashed</tspan> = Standard <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#94a3b8">/api/assets</tspan></text>
+  </g>
+</svg>
