@@ -17,7 +17,7 @@ Unofficial Immich v4 mobile app adding resumable chunked uploads for stock Immic
 
 [Website](https://avonwilliams.github.io/immich-rufh-app/) · [How it works](#architecture--how-it-works) ·
 [Compatibility](#platform-and-server-compatibility) · [Install & verify](#quick-install--verification) ·
-[Upgrading from rufh-v37](rufh/UPGRADING-FROM-V37.md) · [Security](SECURITY.md) ·
+[Upgrading from rufh-v37](rufh/UPGRADING-FROM-V37.md) · [Changelog](rufh/CHANGELOG.md) · [Security](SECURITY.md) ·
 [Retired Server Fork](https://github.com/AvonWilliams/rufh-for-immich)
 
 > [!IMPORTANT]
@@ -155,7 +155,8 @@ upload-mode behaviour and switching back to the official app. Coming from the re
 - **Release artifact gate:** `.github/scripts/rufh-apk-check.sh` checks package id, version code, launcher label,
   non-debuggable flag, ABIs, native libraries, size, signing certificate and SHA-256 before an APK can be attached to a
   release, and `.github/scripts/rufh-aab-check.sh` checks the Play Store `.aab` bundle structure, native libraries, 16 KB
-  ELF alignment, size and SHA-256.
+  ELF alignment, size, SHA-256, and `bundletool` merged-manifest checks (package id, version code, `targetSdk >= 36`,
+  non-debuggable, and stripped permissions/foreground service types).
 - **Manual publishing and provenance:** the tag-triggered `rufh-release.yml` workflow builds and signs the APK and AAB,
   generates SLSA build provenance attestations on public repositories, and creates a draft release that the maintainer
   publishes by hand.

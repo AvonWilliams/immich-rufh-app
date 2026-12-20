@@ -43,6 +43,15 @@ client, release pipeline, and documentation. For history of the retired Immich `
   architecture SVGs, added tailored GitHub Issue Forms (`bug_report.yaml`, `ios_test_report.yaml`), added Obtainium
   setup/migration instructions, and hardened `rufh/UPGRADING-FROM-V37.md`.
 
+### Fixed
+- **16 KB ELF page alignment on 64-bit Android Rust native libraries:** Added `-C link-arg=-Wl,-z,max-page-size=16384`
+  to `[target.aarch64-linux-android]` and `[target.x86_64-linux-android]` in `native/.cargo/config.toml` so
+  `libnative_core_ffi.so` meets Google Play's 16 KB page-size alignment requirement across all bundled 64-bit libraries.
+- **Removed unused `location` foreground service type from `GeolocatorLocationService`:** Added
+  `tools:remove="android:foregroundServiceType"` on `com.baseflow.geolocator.GeolocatorLocationService` in
+  `AndroidManifest.xml` (keeping the service bound while removing the `location` FGS declaration), enforced by
+  `rufh_play_permissions_test.dart` and `rufh-aab-check.sh`.
+
 ## [rufh-v1] — 2026-12-20
 
 *Base: official Immich `v4.0.0` (Android build `4000099`, initial package ID `app.alextran.immich.rufh`).*
