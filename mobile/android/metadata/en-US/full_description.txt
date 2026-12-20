@@ -17,7 +17,7 @@ WHAT IT DOES
 REQUIREMENTS
 - A stock, unmodified Immich v4.0+ server exposing /api/uploads for resumable uploads. Immich v3.x servers work in standard-upload mode with a warning.
 - Android 8.0 or newer.
-- Installs alongside the official Immich app (app.alextran.immich) and older RUFH builds (app.alextran.immich.rufh) under its own package id (io.github.avonwilliams.rufh) and data, so you can switch back once the official app supports resumable uploads.
-- When migrating from an older RUFH build, sign in again in RUFH client for Immich and uninstall the older app. Do not run backups in more than one Immich client at the same time.
+- Uses its own package id (io.github.avonwilliams.rufh), separate from the official Immich app (app.alextran.immich) and older RUFH builds (app.alextran.immich.rufh), so you can switch back once the official app supports resumable uploads.
+- Disable or archive the official Immich app while RUFH client for Immich is installed to prevent duplicate backups and OAuth/deep-link conflicts. When migrating from an older RUFH build, sign in again, re-select your backup albums, and sign out of and uninstall the older app.
 
 RUFH client for Immich is a temporary bridge until the official Immich mobile app supports resumable uploads. Source code, documentation, checksums and security reporting: https://github.com/AvonWilliams/immich-rufh-app

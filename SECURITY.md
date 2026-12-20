@@ -47,8 +47,9 @@ you configure.
 
 The app talks only to the Immich server address you enter. As in the official Immich app, the map
 view can load map tiles from the map style URL your server provides (Immich's default is
-`tiles.immich.cloud`), and checking for app updates or downloading a release contacts GitHub only
-when you choose to do that.
+`tiles.immich.cloud`). The app does not run automatic GitHub update checks; GitHub is contacted
+only when you tap a link (such as the server update link or repository/issues link) or download a
+release yourself.
 
 Release files are published as drafts that the maintainer publishes by hand, with SHA-256 checksums
 and, on public repositories, GitHub build provenance attestations. Verification commands are in the

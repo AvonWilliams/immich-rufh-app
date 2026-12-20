@@ -103,7 +103,7 @@ Immich v3.x servers, when the manual **Use standard uploads** toggle is on, or f
 | **RUFH client for Immich** — iOS (`io.github.avonwilliams.rufh`) | **Stock Immich v4.0+** | Foreground only | Experimental pre-release; Simulator-tested only, no physical iPhone testing. iOS background uploads use standard `/api/assets`. |
 | **RUFH client for Immich** | **Stock Immich v3.x** | No | Shows a warning banner and uses standard single-request uploads. |
 | **RUFH client for Immich** | **Retired `rufh-v37` server** (Immich v3.4.3) | No | The old custom `/api/upload` protocol is not supported. Roll back to stock v3.4.3 and upgrade the server to v4.0+ first — see [Upgrading from rufh-v37](rufh/UPGRADING-FROM-V37.md). |
-| **Official Immich v4.0.0 app** (`app.alextran.immich`) | **Stock Immich v4.0+** | No | Still uploads with single-request `POST /api/assets`. Installs side by side with RUFH client for Immich; disable backup in one of them. |
+| **Official Immich v4.0.0 app** (`app.alextran.immich`) | **Stock Immich v4.0+** | No | Still uploads with single-request `POST /api/assets`. Uses a separate package id, but disable or archive the official app while RUFH client for Immich is installed to avoid backup and OAuth/deep-link conflicts. |
 
 The `/api/uploads` API is marked **Alpha** in Immich `v4.0.0`. A future `4.x` server update may change its behaviour; the
 app's **Use standard uploads** toggle (and automatic fallback) covers such a change.
@@ -113,10 +113,12 @@ app's **Use standard uploads** toggle (and automatic fallback) covers such a cha
 ### Prerequisites
 
 - **Server:** stock unmodified Immich `v4.0+` with `/api/uploads`; Immich `v3.x` works in standard-upload mode with a warning.
-- **Android:** Android 8.0 or newer (minSdk 26). Package id `io.github.avonwilliams.rufh`; installs beside the official
-  Immich app (`app.alextran.immich`) and older RUFH Android builds (`app.alextran.immich.rufh`, such as `rufh-v37` and
-  `rufh-v1`). Migrating from either older app means signing in again in RUFH client for Immich and uninstalling the older
-  app; do not run two backups at once.
+- **Android:** Android 8.0 or newer (minSdk 26). Package id `io.github.avonwilliams.rufh`; uses a separate package id
+  from the official Immich app (`app.alextran.immich`) and older RUFH Android builds (`app.alextran.immich.rufh`, such
+  as `rufh-v37` and `rufh-v1`). **Disable or archive the official Immich app while RUFH client for Immich is installed**
+  to prevent duplicate backups and OAuth/deep-link conflicts (both apps share `app.immich:/oauth-callback` and `immich://`
+  so stock Immich v4 OAuth works unchanged). Migrating from an older RUFH build means signing in again, re-selecting
+  your local backup albums, and signing out of and uninstalling the older app.
 - **iOS:** iOS 15 or newer (home-screen widget needs iOS 17, share extension iOS 16), **experimental pre-release** tested on
   the iOS Simulator only — never installed on a physical iPhone.
 
@@ -146,22 +148,34 @@ upload-mode behaviour and switching back to the official app. Coming from the re
 ## Supply chain & privacy
 
 - **No telemetry:** RUFH client for Immich has no analytics, advertising or crash-reporting SDK. It talks only to the Immich server you
-  configure; map view tiles come from the map style URL your server provides, and update checks or release downloads contact
-  GitHub only when you choose.
+  configure; map view tiles come from the map style URL your server provides. The app runs no automatic GitHub update
+  checks; GitHub is contacted only when you tap a link (such as the server update link or repository/issues link) or
+  download a release yourself.
 - **Stock server enforced in CI:** `RUFH App CI` verifies `git diff v4.0.0 HEAD -- server/` is empty, so `server/` remains
   identical to upstream `v4.0.0`.
 - **Pinned workflows and least privilege:** the fork's workflows request no workflow-wide token rights and pin every action to
   a full commit SHA; CI fails if any action is unpinned or the fork's YAML or shell scripts are invalid.
 - **Release artifact gate:** `.github/scripts/rufh-apk-check.sh` checks package id, version code, launcher label,
-  non-debuggable flag, ABIs, native libraries, size, signing certificate and SHA-256 before an APK can be attached to a
-  release, and `.github/scripts/rufh-aab-check.sh` checks the Play Store `.aab` bundle structure, native libraries, 16 KB
-  ELF alignment, size, SHA-256, and `bundletool` merged-manifest checks (package id, version code, `targetSdk >= 36`,
-  non-debuggable, and stripped permissions/foreground service types).
+  non-debuggable flag, stripped permissions and foreground service types, ABIs, native libraries, size, signing
+  certificate and SHA-256 before an APK can be attached to a release, and `.github/scripts/rufh-aab-check.sh` checks
+  the Play Store `.aab` bundle structure, native libraries, 16 KB ELF alignment, size, SHA-256, and `bundletool`
+  merged-manifest checks (package id, version code, `targetSdk >= 36`, non-debuggable, and stripped permissions/foreground service types).
 - **Manual publishing and provenance:** the tag-triggered `rufh-release.yml` workflow builds and signs the APK and AAB,
   generates SLSA build provenance attestations on public repositories, and creates a draft release that the maintainer
   publishes by hand.
 - **Responsible disclosure:** report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), never in a public
   issue.
+
+## Future plans
+
+| Plan | Committed | Availability |
+| --- | :---: | --- |
+| Show **Upload mode / Use standard uploads** in both **Settings → Backup** and **Backup → options** | ✅ | Next release (`rufh-v3`) |
+| Enforce stripped Android permissions & `location` foreground service checks on `.apk` builds (`rufh-apk-check.sh` parity with `.aab`) | ✅ | Next release (`rufh-v3`) |
+| Google Play Store closed testing & public listing (`io.github.avonwilliams.rufh`) | N/A | In progress (Play Console closed testing) |
+| Physical iPhone testing & signed iOS distribution (TestFlight / AltStore) | ❌ | Future (needs physical iPhone testing) |
+| iOS background resumable uploads (currently foreground resumable; background uses `/api/assets`) | ❌ | Future |
+| Retire this temporary bridge once the official Immich mobile app supports `/api/uploads` | N/A | Future (when official Immich mobile ships `/api/uploads`) |
 
 ## Documentation
 

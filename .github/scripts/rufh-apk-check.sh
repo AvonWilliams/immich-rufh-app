@@ -46,6 +46,11 @@ expected_libs=(
   libdatastore_shared_counter.so
   libandroidx.graphics.path.so
 )
+forbidden_permissions=(
+  android.permission.FOREGROUND_SERVICE_LOCATION
+  android.permission.ACCESS_BACKGROUND_LOCATION
+  android.permission.READ_MEDIA_AUDIO
+)
 
 fail() {
   echo "FAIL: $*" >&2
@@ -87,6 +92,57 @@ fi
 for abi in "${expected_abis[@]}"; do
   [[ $native_code == *"'$abi'"* ]] || fail "ABI '$abi' is missing (native-code: $native_code)"
 done
+
+permissions=$("$aapt2" dump permissions "$apk")
+for perm in "${forbidden_permissions[@]}"; do
+  if grep -Fq "'$perm'" <<<"$permissions"; then
+    fail "forbidden permission present in APK: $perm"
+  fi
+done
+
+manifest_tree=$("$aapt2" dump xmltree "$apk" --file AndroidManifest.xml)
+python3 -I -c '
+import re
+import sys
+
+in_service = False
+service_indent = -1
+service_name = "<unnamed>"
+bad = []
+
+for raw in sys.stdin:
+    line = raw.rstrip("\n")
+    stripped = line.lstrip(" ")
+    indent = len(line) - len(stripped)
+    if stripped.startswith("E: "):
+        if indent <= service_indent:
+            in_service = False
+            service_indent = -1
+        if stripped.startswith("E: service "):
+            in_service = True
+            service_indent = indent
+            service_name = "<unnamed>"
+    elif in_service and stripped.startswith("A: "):
+        if "android:name(" in stripped:
+            m = re.search(r"\"([^\"]+)\"", stripped)
+            if m:
+                service_name = m.group(1)
+        elif "android:foregroundServiceType(" in stripped:
+            m_hex = re.search(r"=(?:\([^)]*\))?(0x[0-9a-fA-F]+)", stripped)
+            m_str = re.search(r"\"([^\"]+)\"", stripped)
+            has_loc = False
+            if m_hex and (int(m_hex.group(1), 16) & 0x00000008):
+                has_loc = True
+            if m_str and any(p.strip().lower() == "location" for p in m_str.group(1).split("|")):
+                has_loc = True
+            if has_loc:
+                bad.append(f"{service_name} ({stripped.strip()})")
+
+if bad:
+    for item in bad:
+        print(f"FAIL: location foregroundServiceType on {item}", file=sys.stderr)
+    sys.exit(1)
+' <<<"$manifest_tree" || fail "location foregroundServiceType present in APK manifest"
 
 cert=$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: *\([0-9A-Fa-f:]*\).*/\1/p' | head -1 | tr -d ':' | tr 'a-f' 'A-F')
 [[ $cert == "$expected_cert" ]] || fail "signing certificate is '$cert', expected '$expected_cert'"

@@ -17,12 +17,12 @@ protocol. The server stays stock official Immich `v4.0+`.
 ## Installing or upgrading
 
 Download the APK from this release and install it on Android. Its package id is `io.github.avonwilliams.rufh`,
-so it installs beside the official Immich app (`app.alextran.immich`) and older RUFH Android builds
-(`app.alextran.immich.rufh`, such as `rufh-v37` and `rufh-v1`). If you are migrating from `rufh-v37` or
-`rufh-v1`, sign in again in RUFH client for Immich, confirm your library loads from the server, then uninstall
-the older app; disable backup in any other Immich client so two backups do not run at once. It needs a stock
-Immich `v4.0+` server for resumable uploads; against an Immich `v3.x` server it warns and falls back to standard
-uploads.
+separate from the official Immich app (`app.alextran.immich`) and older RUFH Android builds
+(`app.alextran.immich.rufh`, such as `rufh-v37` and `rufh-v1`). Disable or archive the official Immich app while
+RUFH client for Immich is installed to prevent duplicate backups and OAuth/deep-link conflicts. If you are migrating
+from `rufh-v37` or `rufh-v1`, sign in again in RUFH client for Immich, confirm your library loads and re-select your
+local backup albums, then sign out of and uninstall the older app. It needs a stock Immich `v4.0+` server for
+resumable uploads; against an Immich `v3.x` server it warns and falls back to standard uploads.
 
 If you are coming from the retired RUFH v37 server fork (Immich `v3.4.3`), follow the upgrade guide first:
 [Upgrading from rufh-v37](https://github.com/AvonWilliams/immich-rufh-app/blob/main/rufh/UPGRADING-FROM-V37.md).

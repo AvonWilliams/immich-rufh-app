@@ -12,16 +12,19 @@ See also: [README](../README.md) · [Upgrading from rufh-v37](UPGRADING-FROM-V37
   Each release also attaches an Android App Bundle (`.aab`) for the Play Store; Android users installing by hand use
   the `.apk`.
 - **Requirements:** Android 8.0 or newer (minSdk 26).
-- **Side-by-side install:** package id `io.github.avonwilliams.rufh` with launcher name **RUFH client for Immich**.
-  It installs beside the official Immich app (`app.alextran.immich`) and older RUFH Android builds
-  (`app.alextran.immich.rufh`, such as `rufh-v37` and `rufh-v1`), each with its own data.
+- **Separate package id & avoiding conflicts:** package id `io.github.avonwilliams.rufh` with launcher name
+  **RUFH client for Immich**. Because it has its own package id, it does not overwrite the official Immich app
+  (`app.alextran.immich`) or older RUFH Android builds (`app.alextran.immich.rufh`, such as `rufh-v37` and `rufh-v1`).
+  However, **disable or archive the official Immich app while `RUFH client for Immich` is installed** to prevent
+  duplicate backups and OAuth/deep-link conflicts (`RUFH client for Immich` intentionally keeps
+  `app.immich:/oauth-callback` and `immich://` so OAuth works against stock Immich `v4.0+` servers with no server
+  changes). If both apps remain enabled during OAuth sign-in, Android may show an app chooser or route the callback to
+  the wrong app.
 - **Migrating from an older RUFH Android app (`rufh-v37` or `rufh-v1`):** the package id changed from
-  `app.alextran.immich.rufh` to `io.github.avonwilliams.rufh`, so `RUFH client for Immich` installs side by side
-  instead of updating the old app in place. Sign in again in `RUFH client for Immich`, check that your library and
-  backup settings carried over from the server, then uninstall the older app.
-- **Do not run two backups at once.** If you keep the official Immich app or an older RUFH build installed alongside
-  `RUFH client for Immich`, disable automatic backup in the other apps so they do not upload the same files
-  simultaneously.
+  `app.alextran.immich.rufh` to `io.github.avonwilliams.rufh`, so `RUFH client for Immich` installs separately
+  instead of updating the old app in place. Your photos, albums and users live on your Immich server, while local
+  backup settings (selected albums, network rules) live on your phone — sign in again in `RUFH client for Immich`,
+  confirm your library loads, re-select your backup albums, then sign out of and uninstall the older app.
 
 ### Obtainium
 
@@ -154,7 +157,8 @@ Once the official Immich mobile app supports resumable uploads through `/api/upl
 
 1. Install or update the official Immich app and log in to your server.
 2. Let it finish scanning, hashing and syncing your existing assets (so it knows what is already uploaded).
-3. Disable backup in, or uninstall, RUFH client for Immich.
+3. Disable backup in `RUFH client for Immich`, sign out inside the app (or revoke its device session in the Immich web
+   UI under **Account Settings → Devices**), and uninstall it.
 4. Confirm no backup is running in both apps at the same time.
 
 ## Reporting issues
