@@ -13,6 +13,8 @@ import 'package:url_launcher/url_launcher_string.dart';
 class ServerUpdateNotification extends HookConsumerWidget {
   const ServerUpdateNotification({super.key});
 
+  static const String rufhLatestReleaseUrl = 'https://github.com/AvonWilliams/immich-rufh-app/releases/latest';
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final serverInfoState = ref.watch(serverInfoProvider);
@@ -22,10 +24,14 @@ class ServerUpdateNotification extends HookConsumerWidget {
         ? context.primaryColor.withAlpha(55)
         : context.primaryColor.withAlpha(25);
     Future<void> openUpdateLink() {
-      if (serverInfoState.versionStatus != VersionStatus.serverOutOfDate) {
+      final url = switch (serverInfoState.versionStatus) {
+        VersionStatus.serverOutOfDate => kImmichLatestRelease,
+        VersionStatus.clientOutOfDate => rufhLatestReleaseUrl,
+        _ => null,
+      };
+      if (url == null) {
         return Future<void>.value();
       }
-      const url = kImmichLatestRelease;
       final parsed = Uri.tryParse(url);
       if (parsed == null || !isSafeExternalUrl(parsed)) {
         return Future<void>.value();
@@ -59,7 +65,8 @@ class ServerUpdateNotification extends HookConsumerWidget {
                 style: context.textTheme.labelLarge,
               ),
             ),
-            if (serverInfoState.versionStatus == VersionStatus.serverOutOfDate) ...[
+            if (serverInfoState.versionStatus == VersionStatus.serverOutOfDate ||
+                serverInfoState.versionStatus == VersionStatus.clientOutOfDate) ...[
               const SizedBox(width: 8),
               TextButton(
                 onPressed: () => unawaited(openUpdateLink()),
@@ -68,7 +75,9 @@ class ServerUpdateNotification extends HookConsumerWidget {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: Text(context.t.view),
+                child: serverInfoState.versionStatus == VersionStatus.clientOutOfDate
+                    ? Text(context.t.action_common_update)
+                    : Text(context.t.view),
               ),
             ],
           ],
