@@ -36,7 +36,7 @@ body:
     id: app_version
     attributes:
       label: RUFH client for Immich release & app version
-      placeholder: rufh-v2 (4.0.0+4000100)
+      placeholder: rufh-v3 (4.0.0+4000101)
     validations:
       required: true
 

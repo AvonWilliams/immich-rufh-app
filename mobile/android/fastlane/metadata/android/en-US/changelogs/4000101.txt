@@ -1,0 +1,5 @@
+- Uploads keep going when you press Home or lock the screen, with progress and a Stop button in the notification
+- Uploads switch to a working server address and resume if the connection drops (with Automatic URL switching on)
+- Less memory used during uploads, and a faster timeline
+- Location permission is now optional for Automatic URL switching
+- Fixed: old progress left on thumbnails, and files shared twice being uploaded twice

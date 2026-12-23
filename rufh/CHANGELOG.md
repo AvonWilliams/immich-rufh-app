@@ -8,38 +8,48 @@ client, release pipeline, and documentation. For history of the retired Immich `
 
 ## Unreleased (next release: rufh-v3)
 
-*Base: official Immich `v4.0.0` (Android build `4000100`, package ID `io.github.avonwilliams.rufh`).*
+*Base: official Immich `v4.0.0` (Android build `4000101`, package ID `io.github.avonwilliams.rufh`). Changes are since
+the published `rufh-v2`. No new Android permissions.*
 
 ### Added
-- **Automatic mid-upload endpoint failover:** When the Automatic URL switching feature is on and an in-flight
-  resumable upload hits a transport drop, a stalled append, or a `502`/`504`/`520`–`530` gateway error, the worker
-  re-evaluates the server endpoint once per step (create, `HEAD`, append, complete), switches to the working
-  address, resumes the same upload via `HEAD` byte-offset, and clamps the chunk size to the new endpoint's
-  `maxAppendSize`, so a Wi-Fi/mobile-data or tunnel switch no longer fails the whole file.
 - **Uploads keep going in the background (Android):** Pressing Home or locking the screen during an upload no longer
   stops it. A notification shows how many files are done, the overall percentage and a **Stop** button. Stop keeps the
   partial uploads, so the next upload resumes them. If the connection becomes metered, backup items that need Wi-Fi
-  stop and wait. Returning to the app lets a running backup finish instead of restarting it. The existing data sync
-  foreground service permission is used; there are no new permissions. With battery use set to Restricted, Android does
-  not allow this, so a backup stops when the app is left and resumes later, as before. The backup that follows a
-  background upload respects the **only while charging** setting.
-- **Upload progress is cleared when the upload sheet was closed:** Closing the sheet during a manual upload could leave old
-  progress on the thumbnail and show **Error occurred** after the upload had ended.
+  stop and wait. Returning to the app lets a running backup finish instead of restarting it. The backup that follows a
+  background upload respects the **only while charging** setting. With battery use set to **Restricted**, Android does
+  not allow this, so a backup stops when the app is left and resumes later, as before.
+- **Automatic mid-upload endpoint failover:** When Automatic URL switching is on and a resumable upload hits a dropped
+  connection, a stalled append, or a `502`/`504`/`520`–`530` gateway error, the app checks the server address again
+  (once per step: create, `HEAD`, append, complete), switches to one that works, resumes the same upload from the
+  server's byte offset, and limits the chunk size to the new endpoint's `maxAppendSize`. Moving between Wi-Fi and mobile
+  data, or a tunnel dropping out, no longer fails the whole file.
 
 ### Changed
-- **Play-compliant Wi-Fi LAN probe fallback:** When Android background tasks cannot read the Wi-Fi SSID (no location
-  permission needed), Automatic URL switching now probes the saved local endpoint whenever the device is on Wi-Fi
-  instead of silently falling back to the external address.
-- **Optional Android location prompt:** The Android **Location permission** dialog shown when turning on Automatic
-  URL switching has a **Skip** button next to **Grant permission**, so you can continue with LAN probing only.
-  iOS behaviour is unchanged.
-- **App-update banner:** When a newer RUFH client is available the banner shows an **Update** button that opens
-  the RUFH GitHub Releases page.
+- **Less memory during uploads:** Files are read only as fast as the network takes them. Before, up to a whole 85 MiB
+  chunk per upload could wait in memory. In one emulator run each, starting a 60 MB upload raised the app's memory by
+  about 13 MiB instead of 64 MiB.
+- **Lighter hashing before uploads:** The checksum of a new or resumed file is worked out in a separate isolate instead
+  of the one that draws the screen.
+- **Faster timeline grouping:** Grouping photos by day or month reads the stored dates directly instead of creating a
+  date formatter for every group.
+- **Fewer progress updates:** Upload progress is reported at most ten times a second per file. The first and last
+  updates always show.
+- **Local address without location permission:** When Android cannot read the Wi-Fi name, Automatic URL switching now
+  tries the saved local endpoint whenever the device is on Wi-Fi instead of silently using the external address.
+- **Optional location prompt (Android):** The **Location permission** dialog shown when turning on Automatic URL
+  switching has a **Skip** button next to **Grant permission**. iOS behaviour is unchanged.
+- **App-update banner:** When the server is a minor or major version ahead of the app, the banner's **Update** button
+  opens the RUFH GitHub Releases page.
 - **Upload mode settings in both places:** The Upload mode status line and **Use standard uploads** toggle now
   appear in both **Settings → Backup** and **Backup → options**.
-- **Release checks:** `.github/scripts/rufh-apk-check.sh` now enforces the same forbidden-permission and
-  `location` foreground-service checks as `rufh-aab-check.sh`, and `FAST_CHECK_CMD` / `tools/build/check.sh`
-  format-check fork test files.
+- **Development checks:** `.github/scripts/rufh-apk-check.sh` now enforces the same forbidden-permission and
+  `location` foreground-service checks as `rufh-aab-check.sh`, and a test fails when a widget's `ref` is used after an
+  `await` without a `mounted` check.
+
+### Fixed
+- **Old progress after closing the upload sheet:** Closing the sheet during a manual upload could leave old progress on
+  the thumbnail and show **Error occurred** after the upload had ended.
+- **Files shared twice:** A file that appears twice in one share is now uploaded once.
 
 ### Removed
 - **Unreachable legacy `rufh-v37` main-database repair hook:** Deleted `main_database_repair.dart`, its call from

@@ -6,6 +6,28 @@ This is an unofficial app, not affiliated with, endorsed by, or supported by the
 the official Immich `v4.0.0` mobile app and speaks the stock server's native `/api/uploads` resumable upload
 protocol. The server stays stock official Immich `v4.0+`.
 
+## What is new since `rufh-v2`
+
+- **Uploads keep going in the background (Android).** Press Home or lock the screen and the upload carries on, with
+  progress and a **Stop** button in the notification. Stopped uploads resume where they left off.
+- **Uploads survive a change of network.** With Automatic URL switching on, an upload that loses its connection
+  switches to a server address that works and carries on with the same file.
+- **Lighter on the phone.** Uploads use much less memory, and checking files no longer runs on the thread that draws
+  the screen. The timeline also groups photos by date faster.
+- **Automatic URL switching without location permission.** You can skip the Android location prompt; the app then tries
+  your local address whenever you are on Wi-Fi.
+- **Upload mode** settings are now in both **Settings → Backup** and **Backup → options**.
+- **Fixed:** old progress or **Error occurred** left on a thumbnail after closing the upload sheet, and a file that
+  appears twice in one share being uploaded twice.
+
+There are no new Android permissions. The full list is in the
+[changelog](https://github.com/AvonWilliams/immich-rufh-app/blob/{{TAG}}/rufh/CHANGELOG.md).
+
+**Good to know:** if you set the app's battery use to **Restricted**, Android does not allow background uploads, so a
+backup stops when you leave the app and resumes later. Android 15 and newer also limit this kind of background work to
+six hours in any 24. When the limit is reached, the upload stops; opening the app resets the limit, and the next upload
+resumes where it stopped.
+
 ## What is in this release
 
 - **Android app:** `{{APK}}` (SHA-256 `{{APK_SHA256}}`, also in `{{APK}}.sha256`), built from commit `{{COMMIT}}`.
@@ -71,6 +93,8 @@ version code, launcher label, signing certificate, non-debuggable, ABIs, native 
 `.github/scripts/rufh-aab-check.sh` (bundle structure, native libraries, 16 KB ELF alignment, size, checksum, and
 `bundletool` merged-manifest verification of package, version code, target SDK, non-debuggable, and stripped
 permissions/foreground service types).
+A test build with the same app changes was also tried by hand on an Android 14 emulator: background uploads, Stop and
+resume, a network cut, and a 180 MB video sent in three chunks.
 The server is stock Immich `v4.0.0`; it is not rebuilt or modified here.
 
 ## Privacy and reporting
