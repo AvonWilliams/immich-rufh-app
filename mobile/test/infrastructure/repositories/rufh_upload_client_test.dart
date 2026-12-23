@@ -294,6 +294,50 @@ void main() {
     );
   });
 
+  group('request body follows the network speed', () {
+    final uploads = <String, Future<RufhResult> Function(RufhUploadClient client, File file)>{
+      'append': (client, file) =>
+          client.append(uploadId: 'u1', offset: 0, file: file, start: 0, end: _ChunkedFile.size - 1, isLast: false),
+      'createConventional': (client, file) => client.createConventional(
+        file: file,
+        totalBytes: _ChunkedFile.size,
+        base64Sha1: 'AAAA',
+        assetData: _assetData,
+      ),
+    };
+
+    for (final MapEntry(key: name, value: upload) in uploads.entries) {
+      test('$name does not read ahead while the network is busy', () async {
+        final source = _ChunkedFile(File('${tempDir.path}/chunked.bin')..writeAsBytesSync(_ChunkedFile.content));
+        final network = _PausingClient(status: name == 'append' ? 204 : 200);
+
+        final result = upload(RufhUploadClient(httpClient: network), source);
+        await network.paused.future;
+        await pumpEventQueue();
+
+        expect(source.chunksRead, lessThanOrEqualTo(2));
+
+        network.resume();
+        expect((await result).status, name == 'append' ? RufhStatus.appended : RufhStatus.completed);
+        expect(network.received, _ChunkedFile.content);
+      });
+
+      test('$name stops reading the file when the request is given up', () async {
+        final source = _ChunkedFile(File('${tempDir.path}/chunked.bin')..writeAsBytesSync(_ChunkedFile.content));
+        final network = _PausingClient(status: 500);
+
+        final result = upload(RufhUploadClient(httpClient: network), source);
+        await network.paused.future;
+        await network.giveUp();
+        await result;
+        await pumpEventQueue();
+
+        expect(source.closed, isTrue);
+        expect(source.chunksRead, lessThanOrEqualTo(2));
+      });
+    }
+  });
+
   group('bounded parsing', () {
     test('long error messages are truncated and control characters removed', () async {
       final longMessage = '${'A' * 100000}\n\tB';
@@ -778,4 +822,79 @@ class _RecordingFile implements File {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ChunkedFile implements File {
+  _ChunkedFile(this._delegate);
+
+  static const _chunkSize = 1024;
+  static const _chunkCount = 64;
+  static const size = _chunkSize * _chunkCount;
+  static final content = List<int>.generate(size, (i) => (i ~/ _chunkSize + i) % 256);
+
+  final File _delegate;
+  int chunksRead = 0;
+  bool closed = false;
+
+  @override
+  String get path => _delegate.path;
+
+  @override
+  Future<FileStat> stat() {
+    // ignore: avoid_slow_async_io
+    return _delegate.stat();
+  }
+
+  @override
+  Stream<List<int>> openRead([int? start, int? end]) async* {
+    try {
+      for (var i = 0; i < _chunkCount; i++) {
+        chunksRead++;
+        yield content.sublist(i * _chunkSize, (i + 1) * _chunkSize);
+      }
+    } finally {
+      closed = true;
+    }
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _PausingClient extends http.BaseClient {
+  _PausingClient({required this.status});
+
+  final int status;
+  final paused = Completer<void>();
+  final received = <int>[];
+  final _done = Completer<void>();
+  late final StreamSubscription<List<int>> _body;
+
+  void resume() => _body.resume();
+
+  Future<void> giveUp() async {
+    await _body.cancel();
+    _done.complete();
+  }
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    _body = request.finalize().listen(
+      (chunk) {
+        received.addAll(chunk);
+        if (!paused.isCompleted) {
+          _body.pause();
+          paused.complete();
+        }
+      },
+      onDone: _done.complete,
+      onError: _done.completeError,
+    );
+    await _done.future;
+    return http.StreamedResponse(
+      Stream.value(utf8.encode(status == 200 ? jsonEncode({'id': 'asset-1'}) : '')),
+      status,
+      headers: {'upload-offset': '${received.length}'},
+    );
+  }
 }

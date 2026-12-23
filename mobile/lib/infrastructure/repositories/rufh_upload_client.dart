@@ -196,9 +196,20 @@ class RufhUploadClient {
   }) async {
     final cancelSignal = abortTrigger == null ? null : _cancelSignalFor(abortTrigger);
     final timeout = _AbortOrTimeout(cancelSignal, completingPatchTimeout);
+    Object? bodyError;
+    StackTrace? bodyStack;
     final request = RufhProgressStreamedRequest(
       'POST',
       _endpointUri(const ['uploads']),
+      body: _fileBody(
+        file,
+        0,
+        totalBytes,
+        onError: (error, stackTrace) {
+          bodyError ??= error;
+          bodyStack ??= stackTrace;
+        },
+      ),
       abortTrigger: timeout.trigger,
       onProgress: onProgress,
     )..contentLength = totalBytes;
@@ -209,20 +220,6 @@ class RufhUploadClient {
       ..[hUploadLength] = '$totalBytes'
       ..[hReprDigest] = toReprDigest(base64Sha1)
       ..[hAssetData] = assetData.toStructuredDictionary();
-    Object? bodyError;
-    StackTrace? bodyStack;
-    unawaited(
-      _pumpFileBody(
-        request,
-        file,
-        0,
-        totalBytes,
-        onError: (error, stackTrace) {
-          bodyError ??= error;
-          bodyStack ??= stackTrace;
-        },
-      ),
-    );
 
     try {
       final response = await _client.send(request).timeout(completingPatchTimeout);
@@ -318,9 +315,22 @@ class RufhUploadClient {
     if (!isLast && total == 0) {
       responseTimer!.start();
     }
+    Object? bodyError;
+    StackTrace? bodyStack;
     final request = RufhProgressStreamedRequest(
       'PATCH',
       _endpointUri(['uploads', uploadId]),
+      body: total > 0
+          ? _fileBody(
+              file,
+              start,
+              end + 1,
+              onError: (error, stackTrace) {
+                bodyError ??= error;
+                bodyStack ??= stackTrace;
+              },
+            )
+          : const Stream.empty(),
       abortTrigger: _combineTriggers([abortTrigger, watchdog?.trigger, completeTimer?.trigger, responseTimer?.trigger]),
       onProgress: onProgress,
       onChunk: (watchdog == null && (responseTimer == null || total == 0))
@@ -340,25 +350,6 @@ class RufhUploadClient {
       ..[hInteropVersion] = '$rufhInteropVersion'
       ..[hUploadOffset] = '$offset'
       ..[hUploadComplete] = isLast ? '?1' : '?0';
-
-    Object? bodyError;
-    StackTrace? bodyStack;
-    if (total > 0) {
-      unawaited(
-        _pumpFileBody(
-          request,
-          file,
-          start,
-          end + 1,
-          onError: (error, stackTrace) {
-            bodyError ??= error;
-            bodyStack ??= stackTrace;
-          },
-        ),
-      );
-    } else {
-      unawaited(request.sink.close());
-    }
 
     try {
       final responseFuture = _client.send(request);
@@ -613,33 +604,16 @@ class RufhUploadClient {
     }
   }
 
-  static Future<void> _pumpFileBody(
-    http.StreamedRequest request,
+  static Stream<List<int>> _fileBody(
     File file,
     int start,
     int end, {
     required void Function(Object error, StackTrace stackTrace) onError,
-  }) async {
-    Object? failure;
-    StackTrace? failureStack;
-    try {
-      await for (final chunk in file.openRead(start, end)) {
-        request.sink.add(chunk);
-      }
-    } catch (error, stackTrace) {
-      failure = error;
-      failureStack = stackTrace;
-    }
-    if (failure != null) {
-      final stack = failureStack ?? StackTrace.current;
-      onError(failure, stack);
-      try {
-        request.sink.addError(failure, stack);
-      } catch (_) {}
-    }
-    try {
-      await request.sink.close();
-    } catch (_) {}
+  }) {
+    return file.openRead(start, end).handleError((Object error, StackTrace stackTrace) {
+      onError(error, stackTrace);
+      Error.throwWithStackTrace(error, stackTrace);
+    });
   }
 
   static void _rethrowCapturedFileError(Object? error, StackTrace? stackTrace) {
@@ -774,8 +748,17 @@ class RufhUploadClient {
   }
 }
 
-class RufhProgressStreamedRequest extends http.StreamedRequest with http.Abortable {
-  RufhProgressStreamedRequest(super.method, super.url, {this.abortTrigger, this.onProgress, this.onChunk});
+class RufhProgressStreamedRequest extends http.BaseRequest with http.Abortable {
+  RufhProgressStreamedRequest(
+    super.method,
+    super.url, {
+    required this.body,
+    this.abortTrigger,
+    this.onProgress,
+    this.onChunk,
+  });
+
+  final Stream<List<int>> body;
 
   @override
   final Future<void>? abortTrigger;
@@ -785,14 +768,14 @@ class RufhProgressStreamedRequest extends http.StreamedRequest with http.Abortab
 
   @override
   http.ByteStream finalize() {
-    final byteStream = super.finalize();
+    super.finalize();
     if (onProgress == null && onChunk == null) {
-      return byteStream;
+      return http.ByteStream(body);
     }
 
     final total = contentLength ?? 0;
     var bytes = 0;
-    final stream = byteStream.transform(
+    final stream = body.transform(
       StreamTransformer.fromHandlers(
         handleData: (List<int> data, EventSink<List<int>> sink) {
           bytes += data.length;

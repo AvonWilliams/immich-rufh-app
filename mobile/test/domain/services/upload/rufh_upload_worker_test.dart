@@ -375,6 +375,30 @@ void main() {
     expect(server.requestLog.where((l) => l.startsWith('PATCH')).length, 2);
   });
 
+  test('hashes a new file away from the isolate that draws the screen', () async {
+    final server = _FakeServer();
+    final source = _RangedReadsFile(file);
+
+    final result = await runWorker(workerFor(server), fileOverride: source);
+
+    expect(result.isSuccess, isTrue);
+    expect(server.assetChecksums.values.single, _sha1Base64(content));
+    expect(source.wholeFileReads, 0);
+  });
+
+  test('checks a resumed file away from the isolate that draws the screen', () async {
+    final server = _FakeServer();
+    final uploadId = server.seedMatchedUpload(content, storedBytes: 100);
+    await seedReservation(uploadUrl: uploadId, uploadLength: content.length, checksum: _sha1Base64(content));
+    final source = _RangedReadsFile(file);
+
+    final result = await runWorker(workerFor(server), checksum: _sha1Base64(content), fileOverride: source);
+
+    expect(result.isSuccess, isTrue);
+    expect(server.assets[uploadId], content);
+    expect(source.wholeFileReads, 0);
+  });
+
   test('accepts a 200 duplicate on create as terminal success', () async {
     final server = _FakeServer()..seedCompletedAsset(content);
     final result = await runWorker(workerFor(server));
@@ -1515,4 +1539,31 @@ Future<File> _sparseFile(Directory dir, String name, int length) async {
     await raf.close();
   }
   return file;
+}
+
+class _RangedReadsFile implements File {
+  _RangedReadsFile(this._delegate);
+
+  final File _delegate;
+  int wholeFileReads = 0;
+
+  @override
+  String get path => _delegate.path;
+
+  @override
+  Future<FileStat> stat() {
+    // ignore: avoid_slow_async_io
+    return _delegate.stat();
+  }
+
+  @override
+  Stream<List<int>> openRead([int? start, int? end]) {
+    if (start == null) {
+      wholeFileReads++;
+    }
+    return _delegate.openRead(start, end);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

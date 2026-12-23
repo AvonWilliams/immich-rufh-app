@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart' show sha1;
 import 'package:drift/drift.dart' show Value;
@@ -1177,10 +1178,13 @@ class RufhUploadWorker {
     return (file: fresh, stat: await fresh.stat(), reacquired: true);
   }
 
-  Future<String?> _hashFileSha1(File file) async {
+  static Future<String?> _hashFileSha1(File file) async {
+    final path = file.path;
     try {
-      final digest = await sha1.bind(file.openRead()).first;
-      return base64Encode(digest.bytes);
+      return await Isolate.run(() async {
+        final digest = await sha1.bind(File(path).openRead()).first;
+        return base64Encode(digest.bytes);
+      }, debugName: 'upload-checksum');
     } catch (_) {
       return null;
     }
