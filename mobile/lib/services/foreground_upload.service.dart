@@ -203,8 +203,9 @@ class ForegroundUploadService {
             fileId: fileId,
             cancelToken: run.startItem(fileId),
             onProgress: (bytes, totalBytes) {
-              _updateItem(run, fileId, bytes, totalBytes);
-              onProgress?.call(fileId, bytes, totalBytes);
+              if (_updateItem(run, fileId, bytes, totalBytes)) {
+                onProgress?.call(fileId, bytes, totalBytes);
+              }
             },
           );
           _finishItem(run, fileId);
@@ -239,9 +240,12 @@ class ForegroundUploadService {
     _publishActivity();
   }
 
-  void _updateItem(_ForegroundUploadRun run, String id, int bytes, int totalBytes) {
-    run.updateItem(id, bytes, totalBytes);
+  bool _updateItem(_ForegroundUploadRun run, String id, int bytes, int totalBytes) {
+    if (!run.updateItem(id, bytes, totalBytes)) {
+      return false;
+    }
     _publishActivity();
+    return true;
   }
 
   void _finishItem(_ForegroundUploadRun run, String id) {
@@ -346,8 +350,7 @@ class ForegroundUploadService {
 
   UploadCallbacks _trackItem(_ForegroundUploadRun run, UploadCallbacks callbacks) => UploadCallbacks(
     onProgress: (id, filename, bytes, totalBytes) {
-      if (!run.isItemDropped(id)) {
-        _updateItem(run, id, bytes, totalBytes);
+      if (!run.isItemDropped(id) && _updateItem(run, id, bytes, totalBytes)) {
         callbacks.onProgress?.call(id, filename, bytes, totalBytes);
       }
     },
@@ -743,9 +746,8 @@ class _ForegroundUploadRun {
     return item.token;
   }
 
-  void updateItem(String id, int bytes, int totalBytes) {
-    _startedItems[id]?.progress = totalBytes > 0 ? bytes / totalBytes : 0;
-  }
+  bool updateItem(String id, int bytes, int totalBytes) =>
+      _startedItems[id]?.updateProgress(bytes, totalBytes) ?? false;
 
   void finishItem(String id) {
     if (_unfinishedItems.remove(id)) {
@@ -794,8 +796,22 @@ class _ForegroundUploadRun {
 }
 
 class _StartedItem {
+  static const _progressInterval = Duration(milliseconds: 100);
+
   final Completer<void> token = Completer<void>();
   double progress = 0;
+  final Stopwatch _sinceUpdate = Stopwatch();
+
+  bool updateProgress(int bytes, int totalBytes) {
+    if (_sinceUpdate.isRunning && _sinceUpdate.elapsed < _progressInterval && bytes < totalBytes) {
+      return false;
+    }
+    _sinceUpdate
+      ..reset()
+      ..start();
+    progress = totalBytes > 0 ? bytes / totalBytes : 0;
+    return true;
+  }
 
   void cancel() {
     if (!token.isCompleted) {

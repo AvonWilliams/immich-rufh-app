@@ -12,7 +12,6 @@ import 'package:immich_mobile/domain/models/timeline.model.dart';
 import 'package:immich_mobile/domain/services/timeline.service.dart';
 import 'package:immich_mobile/infrastructure/repositories/map.repository.dart';
 import 'package:immich_mobile/infrastructure/repositories/timeline.repository.drift.dart';
-import 'package:intl/intl.dart';
 import 'package:stream_transform/stream_transform.dart';
 
 @DriftAccessor()
@@ -743,11 +742,11 @@ extension on $RemoteAssetEntityTable {
 
 extension on String {
   DateTime truncateDate(GroupAssetsBy groupBy) {
-    final format = switch (groupBy) {
-      GroupAssetsBy.day || GroupAssetsBy.auto => "y-M-d",
-      GroupAssetsBy.month => "y-M",
+    final parts = split('-').map(int.parse).toList(growable: false);
+    return switch (groupBy) {
+      GroupAssetsBy.day || GroupAssetsBy.auto => DateTime(parts[0], parts[1], parts[2]),
+      GroupAssetsBy.month => DateTime(parts[0], parts[1]),
       GroupAssetsBy.none => throw ArgumentError("GroupAssetsBy.none is not supported for date formatting"),
     };
-    return DateFormat(format, 'en').parse(this);
   }
 }

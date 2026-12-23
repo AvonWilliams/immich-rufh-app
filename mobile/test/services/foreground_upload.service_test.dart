@@ -263,6 +263,74 @@ void main() {
     });
   });
 
+  group('upload progress', () {
+    const chunk = 64 * 1024;
+    const chunkCount = 1000;
+    const total = chunk * chunkCount;
+
+    void reportEveryChunkThenPause() {
+      when(
+        () => mockUploadRepository.uploadFile(
+          file: any(named: 'file'),
+          originalFileName: any(named: 'originalFileName'),
+          fields: any(named: 'fields'),
+          cancelToken: any(named: 'cancelToken'),
+          onProgress: any(named: 'onProgress'),
+          logContext: any(named: 'logContext'),
+        ),
+      ).thenAnswer((invocation) async {
+        final onProgress = invocation.namedArguments[#onProgress] as void Function(int, int);
+        for (var sent = 1; sent < chunkCount - 1; sent++) {
+          onProgress(sent * chunk, total);
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        onProgress(total - chunk, total);
+        onProgress(total, total);
+        return UploadResult.success(remoteAssetId: 'remote-1');
+      });
+    }
+
+    void expectOccasionalReports(List<int> reported) {
+      expect(reported.first, chunk);
+      expect(reported, containsAllInOrder([total - chunk, total]));
+      expect(reported.length, lessThan(20));
+    }
+
+    test('of a backed up photo is reported a few times a second and always reaches the end', () async {
+      final asset = LocalAssetStub.image1;
+      final mockEntity = MockAssetEntity();
+      when(() => mockEntity.isLivePhoto).thenReturn(false);
+      when(() => mockStorageRepository.getAssetEntityForAsset(asset)).thenAnswer((_) async => mockEntity);
+      when(() => mockStorageRepository.isAssetAvailableLocally(asset.id)).thenAnswer((_) async => true);
+      when(() => mockStorageRepository.getFileForAsset(asset.id)).thenAnswer((_) async => File('/path/to/photo.jpg'));
+      when(() => mockAssetMediaRepository.getOriginalFilename(asset.id)).thenAnswer((_) async => 'photo.jpg');
+      reportEveryChunkThenPause();
+      final reported = <int>[];
+
+      await sut.uploadSingleAsset(
+        asset,
+        null,
+        callbacks: UploadCallbacks(onProgress: (_, _, bytes, _) => reported.add(bytes)),
+      );
+
+      expectOccasionalReports(reported);
+    });
+
+    test('of a shared file is reported a few times a second and always reaches the end', () async {
+      final dir = Directory.systemTemp.createTempSync('share_progress_test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      when(() => mockStorageRepository.clearCache()).thenAnswer((_) async {});
+      reportEveryChunkThenPause();
+      final reported = <int>[];
+
+      await sut.uploadShareIntent([
+        File('${dir.path}/shared.jpg')..writeAsBytesSync([1]),
+      ], onProgress: (_, bytes, _) => reported.add(bytes));
+
+      expectOccasionalReports(reported);
+    });
+  });
+
   group('uploadCandidates', () {
     test('skips and reports a file the server does not accept in both backup runs and manual upload', () async {
       final refused = LocalAssetStub.image1;
