@@ -69,8 +69,9 @@ Future<void> uploadAssets(BuildContext context, WidgetRef ref, List<LocalAsset> 
   final toastService = ref.read(toastServiceProvider);
   final errorMessage = context.t.scaffold_body_error_occurred;
 
+  final activeCancelToken = ref.read(manualUploadCancelTokenProvider.notifier);
   final cancelToken = Completer<void>();
-  ref.read(manualUploadCancelTokenProvider.notifier).state = cancelToken;
+  activeCancelToken.state = cancelToken;
 
   final uploaded = <String>{};
   final failed = <String>{};
@@ -95,7 +96,7 @@ Future<void> uploadAssets(BuildContext context, WidgetRef ref, List<LocalAsset> 
       ),
     );
   } finally {
-    ref.read(manualUploadCancelTokenProvider.notifier).state = null;
+    activeCancelToken.state = null;
   }
 
   final uploadedCount = uploaded.difference(failed).length;

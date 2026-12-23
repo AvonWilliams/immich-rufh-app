@@ -128,4 +128,117 @@ void main() {
       onSuccess('asset-1', 'remote-1');
     });
   });
+
+  group('resumeForegroundBackup', () {
+    late List<Completer<void>> runs;
+
+    setUp(() {
+      runs = [];
+      mockCounts(total: 1, remainder: 1);
+      when(() => foregroundUploadService.uploadCandidates(any(), any(), callbacks: any(named: 'callbacks'))).thenAnswer(
+        (_) {
+          final run = Completer<void>();
+          runs.add(run);
+          return run.future;
+        },
+      );
+    });
+
+    tearDown(() {
+      for (final run in runs) {
+        if (!run.isCompleted) {
+          run.complete();
+        }
+      }
+    });
+
+    test('starts a backup when none is running', () async {
+      unawaited(notifier.resumeForegroundBackup('user-1', canRestart: () async => true));
+      await pumpEventQueue();
+
+      expect(runs, hasLength(1));
+    });
+
+    test('lets a running backup finish and then starts one new run', () async {
+      unawaited(notifier.startForegroundBackup('user-1'));
+      await pumpEventQueue();
+      final token =
+          verify(
+                () => foregroundUploadService.uploadCandidates(any(), captureAny(), callbacks: any(named: 'callbacks')),
+              ).captured.single
+              as Completer<void>;
+
+      unawaited(notifier.resumeForegroundBackup('user-1', canRestart: () async => true));
+      unawaited(notifier.resumeForegroundBackup('user-1', canRestart: () async => true));
+      await pumpEventQueue();
+      expect(token.isCompleted, isFalse);
+      expect(runs, hasLength(1));
+
+      runs.first.complete();
+      await pumpEventQueue();
+      expect(runs, hasLength(2));
+    });
+
+    test('waits for the restart check after the running backup finished', () async {
+      final check = Completer<bool>();
+      var checks = 0;
+      unawaited(notifier.startForegroundBackup('user-1'));
+      await pumpEventQueue();
+      unawaited(
+        notifier.resumeForegroundBackup(
+          'user-1',
+          canRestart: () {
+            checks++;
+            return check.future;
+          },
+        ),
+      );
+      await pumpEventQueue();
+      expect(checks, 0);
+
+      runs.first.complete();
+      await pumpEventQueue();
+      expect(checks, 1);
+      expect(runs, hasLength(1));
+
+      check.complete(true);
+      await pumpEventQueue();
+      expect(runs, hasLength(2));
+    });
+
+    test('starts a new run after the running backup failed', () async {
+      final failing = expectLater(notifier.startForegroundBackup('user-1'), throwsStateError);
+      await pumpEventQueue();
+      unawaited(notifier.resumeForegroundBackup('user-1', canRestart: () async => true));
+
+      runs.first.completeError(StateError('offline'));
+      await failing;
+      await pumpEventQueue();
+
+      expect(runs, hasLength(2));
+    });
+
+    test('does not start again when the backup was stopped while it waited', () async {
+      unawaited(notifier.startForegroundBackup('user-1'));
+      await pumpEventQueue();
+      unawaited(notifier.resumeForegroundBackup('user-1', canRestart: () async => true));
+
+      notifier.stopForegroundBackup(reason: 'test');
+      runs.first.complete();
+      await pumpEventQueue();
+
+      expect(runs, hasLength(1));
+    });
+
+    test('does not start again when the app left the foreground while it waited', () async {
+      unawaited(notifier.startForegroundBackup('user-1'));
+      await pumpEventQueue();
+      unawaited(notifier.resumeForegroundBackup('user-1', canRestart: () async => false));
+
+      runs.first.complete();
+      await pumpEventQueue();
+
+      expect(runs, hasLength(1));
+    });
+  });
 }

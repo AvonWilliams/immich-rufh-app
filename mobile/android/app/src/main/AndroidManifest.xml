@@ -41,6 +41,11 @@
       android:foregroundServiceType="dataSync|shortService" />
 
     <service
+      android:name=".upload.UploadSessionService"
+      android:exported="false"
+      android:foregroundServiceType="dataSync" />
+
+    <service
       android:name="com.baseflow.geolocator.GeolocatorLocationService"
       tools:remove="android:foregroundServiceType" />
 

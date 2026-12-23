@@ -11,17 +11,17 @@ import 'package:path/path.dart' as p;
 final shareIntentUploadProvider = StateNotifierProvider<ShareIntentUploadStateNotifier, List<ShareIntentAttachment>>(
   (ref) => ShareIntentUploadStateNotifier(
     ref.watch(appRouterProvider),
-    ref.read(foregroundUploadServiceProvider),
+    () => ref.read(foregroundUploadServiceProvider),
     ref.read(shareIntentServiceProvider),
   ),
 );
 
 class ShareIntentUploadStateNotifier extends StateNotifier<List<ShareIntentAttachment>> {
   final AppRouter router;
-  final ForegroundUploadService _foregroundUploadService;
+  final ForegroundUploadService Function() _currentUploadService;
   final ShareIntentService _shareIntentService;
 
-  ShareIntentUploadStateNotifier(this.router, this._foregroundUploadService, this._shareIntentService) : super([]);
+  ShareIntentUploadStateNotifier(this.router, this._currentUploadService, this._shareIntentService) : super([]);
 
   void init() {
     _shareIntentService.onSharedMedia = onSharedMedia;
@@ -63,7 +63,7 @@ class ShareIntentUploadStateNotifier extends StateNotifier<List<ShareIntentAttac
       _updateStatus(fileId, UploadStatus.running);
     }
 
-    await _foregroundUploadService.uploadShareIntent(
+    await _currentUploadService().uploadShareIntent(
       files,
       onProgress: (fileId, bytes, totalBytes) {
         final progress = totalBytes > 0 ? bytes / totalBytes : 0.0;
@@ -76,6 +76,18 @@ class ShareIntentUploadStateNotifier extends StateNotifier<List<ShareIntentAttac
         _updateStatus(fileId, UploadStatus.failed);
       },
     );
+    _requeueUnfinished(files);
+  }
+
+  void _requeueUnfinished(List<File> files) {
+    final ids = files.map((file) => p.hash(file.path)).toSet();
+    state = [
+      for (final attachment in state)
+        if (ids.contains(attachment.id) && attachment.status == UploadStatus.running)
+          attachment.copyWith(status: UploadStatus.enqueued)
+        else
+          attachment,
+    ];
   }
 
   void _updateStatus(String fileId, UploadStatus status, {double? progress}) {

@@ -39,6 +39,8 @@ class UploadCallbacks {
   const UploadCallbacks({this.onProgress, this.onSuccess, this.onError, this.onDeferred, this.onICloudProgress});
 }
 
+typedef UploadActivity = ({int total, int finished, double progress});
+
 final foregroundUploadServiceProvider = Provider((ref) {
   // ignore: dispose-provided-instances
   return ForegroundUploadService(
@@ -77,6 +79,9 @@ class ForegroundUploadService {
   final RufhUploadRouter _rufhRouter;
   final Logger _logger = Logger('ForegroundUploadService');
   final Set<_ForegroundUploadRun> _activeRuns = {};
+  final ValueNotifier<UploadActivity?> _activity = ValueNotifier(null);
+
+  ValueListenable<UploadActivity?> get activity => _activity;
 
   Future<({int total, int remainder, int processing})> getBackupCounts(String userId) {
     return _backupRepository.getAllCounts(userId);
@@ -104,7 +109,13 @@ class ForegroundUploadService {
     final hasWifi = networkCapabilities.isUnmetered;
     _logger.info('Network capabilities: $networkCapabilities, hasWifi/isUnmetered: $hasWifi');
 
-    final run = _ForegroundUploadRun(cancelToken);
+    final wifiOnlyIds = {...orderedCandidates.where(_shouldRequireWiFi).map((asset) => asset.id)};
+    final run = _ForegroundUploadRun(
+      cancelToken,
+      itemIds: orderedCandidates.map((asset) => asset.id).where((id) => hasWifi || !wifiOnlyIds.contains(id)),
+      wifiOnlyItemIds: wifiOnlyIds,
+      onItemDeferred: callbacks.onDeferred,
+    );
     await _withRun(run, clearCache: true, () async {
       if (useSequentialUpload) {
         await _uploadSequentially(items: orderedCandidates, run: run, hasWifi: hasWifi, callbacks: callbacks);
@@ -154,7 +165,7 @@ class ForegroundUploadService {
       return;
     }
 
-    final run = _ForegroundUploadRun(cancelToken);
+    final run = _ForegroundUploadRun(cancelToken, itemIds: localAssets.map((asset) => asset.id));
     await _withRun(
       run,
       clearCache: true,
@@ -177,22 +188,26 @@ class ForegroundUploadService {
     if (files.isEmpty) {
       return;
     }
-    final run = _ForegroundUploadRun(cancelToken);
+    final filesById = {for (final file in files) p.hash(file.path).toString(): file};
+    final run = _ForegroundUploadRun(cancelToken, itemIds: filesById.keys);
     await _withRun(
       run,
       clearCache: true,
-      () => _executeWithWorkerPool<File>(
-        items: files,
+      () => _executeWithWorkerPool<MapEntry<String, File>>(
+        items: filesById.entries.toList(growable: false),
         run: run,
-        processItem: (file) async {
-          final fileId = p.hash(file.path).toString();
-
+        processItem: (entry) async {
+          final MapEntry(key: fileId, value: file) = entry;
           final result = await _uploadSingleFile(
             file,
             fileId: fileId,
-            cancelToken: run.token,
-            onProgress: (bytes, totalBytes) => onProgress?.call(fileId, bytes, totalBytes),
+            cancelToken: run.startItem(fileId),
+            onProgress: (bytes, totalBytes) {
+              _updateItem(run, fileId, bytes, totalBytes);
+              onProgress?.call(fileId, bytes, totalBytes);
+            },
           );
+          _finishItem(run, fileId);
 
           if (result.isSuccess) {
             onSuccess?.call(fileId, result.remoteAssetId!);
@@ -217,9 +232,39 @@ class ForegroundUploadService {
     }
   }
 
+  void stopWifiOnlyUploads() {
+    for (final run in _activeRuns.toList()) {
+      run.deferWifiOnlyItems();
+    }
+    _publishActivity();
+  }
+
+  void _updateItem(_ForegroundUploadRun run, String id, int bytes, int totalBytes) {
+    run.updateItem(id, bytes, totalBytes);
+    _publishActivity();
+  }
+
+  void _finishItem(_ForegroundUploadRun run, String id) {
+    run.finishItem(id);
+    _publishActivity();
+  }
+
+  void _publishActivity() {
+    var total = 0;
+    var finished = 0;
+    var progress = 0.0;
+    for (final run in _activeRuns) {
+      total += run.total;
+      finished += run.finished;
+      progress += run.finished + run.startedProgress;
+    }
+    _activity.value = total == 0 ? null : (total: total, finished: finished, progress: progress / total);
+  }
+
   Future<void> _withRun(_ForegroundUploadRun run, Future<void> Function() body, {bool clearCache = false}) async {
     final shouldClearCache = clearCache && _activeRuns.isEmpty;
     _activeRuns.add(run);
+    _publishActivity();
     try {
       if (shouldClearCache) {
         await _storageRepository.clearCache();
@@ -227,6 +272,7 @@ class ForegroundUploadService {
       await body();
     } finally {
       _activeRuns.remove(run);
+      _publishActivity();
     }
   }
 
@@ -282,12 +328,56 @@ class ForegroundUploadService {
     Completer<void>? cancelToken, {
     required UploadCallbacks callbacks,
   }) async {
-    final run = _ForegroundUploadRun(cancelToken);
+    final run = _ForegroundUploadRun(cancelToken, itemIds: [asset.id]);
     await _withRun(run, () => _uploadAsset(asset, run, callbacks: callbacks));
   }
 
   Future<void> _uploadAsset(LocalAsset asset, _ForegroundUploadRun run, {required UploadCallbacks callbacks}) async {
-    final cancelToken = run.token;
+    final cancelToken = run.startItem(asset.id);
+    if (cancelToken == null) {
+      return;
+    }
+    try {
+      await _performUpload(asset, run, cancelToken, callbacks: _trackItem(run, callbacks));
+    } finally {
+      _finishItem(run, asset.id);
+    }
+  }
+
+  UploadCallbacks _trackItem(_ForegroundUploadRun run, UploadCallbacks callbacks) => UploadCallbacks(
+    onProgress: (id, filename, bytes, totalBytes) {
+      if (!run.isItemDropped(id)) {
+        _updateItem(run, id, bytes, totalBytes);
+        callbacks.onProgress?.call(id, filename, bytes, totalBytes);
+      }
+    },
+    onSuccess: (id, remoteId) {
+      _finishItem(run, id);
+      callbacks.onSuccess?.call(id, remoteId);
+    },
+    onError: (id, errorMessage) {
+      if (!run.isItemDropped(id)) {
+        callbacks.onError?.call(id, errorMessage);
+      }
+    },
+    onDeferred: (id) {
+      if (!run.isItemDropped(id)) {
+        callbacks.onDeferred?.call(id);
+      }
+    },
+    onICloudProgress: (id, progress) {
+      if (!run.isItemDropped(id)) {
+        callbacks.onICloudProgress?.call(id, progress);
+      }
+    },
+  );
+
+  Future<void> _performUpload(
+    LocalAsset asset,
+    _ForegroundUploadRun run,
+    Completer<void> cancelToken, {
+    required UploadCallbacks callbacks,
+  }) async {
     final t = StaticTranslations.instance;
     final assetNotFoundOnDevice = CurrentPlatform.isAndroid
         ? t.asset_not_found_on_device_android
@@ -432,7 +522,7 @@ class ForegroundUploadService {
           callbacks.onDeferred?.call(asset.localId!);
           return;
         } else if (livePhotoResult.isCancelled) {
-          run.abort();
+          run.abortUnlessItemDropped(asset.id);
           return;
         } else if (livePhotoResult.isQuotaExceeded || livePhotoResult.errorMessage == "Quota has been exceeded!") {
           callbacks.onError?.call(asset.localId!, 'Quota has been exceeded!');
@@ -511,7 +601,7 @@ class ForegroundUploadService {
         _logger.info("Upload deferred for ${asset.localId}: ${sanitizeRufhDetail(result.errorMessage ?? '')}");
         callbacks.onDeferred?.call(asset.localId!);
       } else if (result.isCancelled) {
-        run.abort();
+        run.abortUnlessItemDropped(asset.id);
       } else if (result.errorMessage != null) {
         _logger.severe(
           () =>
@@ -613,10 +703,76 @@ class ForegroundUploadService {
 }
 
 class _ForegroundUploadRun {
-  _ForegroundUploadRun(Completer<void>? token) : token = token ?? Completer<void>();
+  _ForegroundUploadRun(
+    Completer<void>? token, {
+    required Iterable<String> itemIds,
+    this.wifiOnlyItemIds = const {},
+    this.onItemDeferred,
+  }) : token = token ?? Completer<void>(),
+       _unfinishedItems = itemIds.toSet() {
+    unawaited(this.token.future.then((_) => _cancelStartedItems()));
+  }
 
   final Completer<void> token;
+  final Set<String> wifiOnlyItemIds;
+  final void Function(String id)? onItemDeferred;
+  final Set<String> _unfinishedItems;
+  final Set<String> _droppedItems = {};
+  final Map<String, _StartedItem> _startedItems = {};
+  int _finishedCount = 0;
   bool aborted = false;
+
+  int get total => _unfinishedItems.length + _finishedCount;
+
+  int get finished => _finishedCount;
+
+  double get startedProgress => _startedItems.entries
+      .where((entry) => _unfinishedItems.contains(entry.key))
+      .fold(0, (sum, entry) => sum + entry.value.progress);
+
+  bool isItemDropped(String id) => _droppedItems.contains(id);
+
+  Completer<void>? startItem(String id) {
+    if (isItemDropped(id)) {
+      return null;
+    }
+    final item = _startedItems[id] = _StartedItem();
+    if (token.isCompleted) {
+      item.cancel();
+    }
+    return item.token;
+  }
+
+  void updateItem(String id, int bytes, int totalBytes) {
+    _startedItems[id]?.progress = totalBytes > 0 ? bytes / totalBytes : 0;
+  }
+
+  void finishItem(String id) {
+    if (_unfinishedItems.remove(id)) {
+      _finishedCount++;
+    }
+    _startedItems.remove(id);
+  }
+
+  void deferWifiOnlyItems() {
+    for (final id in _unfinishedItems.intersection(wifiOnlyItemIds)) {
+      if (_dropItem(id) != null) {
+        onItemDeferred?.call(id);
+      }
+    }
+  }
+
+  _StartedItem? _dropItem(String id) {
+    _unfinishedItems.remove(id);
+    _droppedItems.add(id);
+    return _startedItems[id]?..cancel();
+  }
+
+  void abortUnlessItemDropped(String id) {
+    if (!isItemDropped(id)) {
+      abort();
+    }
+  }
 
   void abort() {
     aborted = true;
@@ -624,6 +780,24 @@ class _ForegroundUploadRun {
 
   void cancel() {
     aborted = true;
+    if (!token.isCompleted) {
+      token.complete();
+    }
+    _cancelStartedItems();
+  }
+
+  void _cancelStartedItems() {
+    for (final item in _startedItems.values) {
+      item.cancel();
+    }
+  }
+}
+
+class _StartedItem {
+  final Completer<void> token = Completer<void>();
+  double progress = 0;
+
+  void cancel() {
     if (!token.isCompleted) {
       token.complete();
     }

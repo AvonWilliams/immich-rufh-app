@@ -187,6 +187,45 @@ void main() {
   });
 
   group('uploadAssets', () {
+    testWidgets('clears the tracked progress when the upload button is gone before the upload settles', (tester) async {
+      final asset = LocalAssetFactory.create();
+      final finish = Completer<void>();
+      answerUploadWith(until: finish);
+      final isButtonVisible = ValueNotifier(true);
+      addTearDown(isButtonVisible.dispose);
+      late WidgetRef buttonRef;
+      await tester.pumpTestWidget(
+        context,
+        ValueListenableBuilder(
+          valueListenable: isButtonVisible,
+          builder: (_, isVisible, _) => isVisible
+              ? Consumer(
+                  builder: (_, ref, _) {
+                    buttonRef = ref;
+                    return const SizedBox.shrink();
+                  },
+                )
+              : const Placeholder(),
+        ),
+        overrides: uploadOverrides(),
+      );
+      final container = ProviderScope.containerOf(tester.element(find.byType(SizedBox)));
+
+      final upload = uploadAssets(tester.element(find.byType(SizedBox)), buttonRef, [asset]);
+      container.read(manualUploadCancelTokenProvider)!.complete();
+      isButtonVisible.value = false;
+      await tester.pump();
+      expect(container.read(assetUploadProgressProvider), isNotEmpty);
+
+      finish.complete();
+      await upload;
+      await settleUpload(tester);
+
+      expect(container.read(assetUploadProgressProvider), isEmpty);
+      expect(container.read(manualUploadCancelTokenProvider), isNull);
+      verifyNever(() => context.service.toast.error(any()));
+    });
+
     testWidgets('clears the tracked progress once the upload settles', (tester) async {
       final asset = LocalAssetFactory.create();
       answerUploadWith(succeeded: {asset.id});

@@ -10,4 +10,5 @@
   <string name="bg_downloader_notification_channel_description">Progress updates for uploads and downloads</string>
 
   <string name="background_worker_notification_channel_name">Background backup</string>
+  <string name="upload_session_notification_channel_name">Upload progress</string>
 </resources>

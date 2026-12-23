@@ -1,18 +1,27 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:immich_mobile/constants/enums.dart';
+import 'package:immich_mobile/data/db/main/database.dart';
 import 'package:immich_mobile/domain/models/config/app_config.dart';
 import 'package:immich_mobile/domain/models/log.model.dart';
+import 'package:immich_mobile/domain/models/store.model.dart';
 import 'package:immich_mobile/domain/services/device_permission.service.dart';
 import 'package:immich_mobile/domain/services/log.service.dart';
+import 'package:immich_mobile/domain/services/store.service.dart';
+import 'package:immich_mobile/domain/services/upload/background_upload_session.dart';
+import 'package:immich_mobile/entities/store.entity.dart';
+import 'package:immich_mobile/infrastructure/repositories/store.repository.dart';
 import 'package:immich_mobile/models/auth/auth_state.model.dart';
 import 'package:immich_mobile/models/server_info/server_version.model.dart';
 import 'package:immich_mobile/providers/app_life_cycle.provider.dart';
 import 'package:immich_mobile/providers/auth.provider.dart';
 import 'package:immich_mobile/providers/background_sync.provider.dart';
+import 'package:immich_mobile/providers/backup/background_upload_session.provider.dart';
 import 'package:immich_mobile/providers/backup/backup.provider.dart';
 import 'package:immich_mobile/providers/gallery_permission.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/memory.provider.dart';
@@ -25,6 +34,7 @@ import 'package:immich_mobile/utils/upload_speed_calculator.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../fixtures/user.stub.dart';
 import '../infrastructure/repository.mock.dart';
 import '../repository.mocks.dart';
 import '../service.mocks.dart';
@@ -80,7 +90,20 @@ class TestWebsocketNotifier extends WebsocketNotifier {
 
 class TestDriftBackupNotifier extends BackupNotifier {
   TestDriftBackupNotifier() : super(MockForegroundUploadService(), MockBackgroundUploadService(), UploadSpeedManager());
+
+  int stopCount = 0;
+  Future<bool> Function()? canRestart;
+
+  @override
+  Future<void> resumeForegroundBackup(String userId, {required Future<bool> Function() canRestart}) async {
+    this.canRestart = canRestart;
+  }
+
+  @override
+  void stopForegroundBackup({required String reason}) => stopCount++;
 }
+
+class MockBackgroundUploadSession extends Mock implements BackgroundUploadSession {}
 
 class TestNotificationPermissionNotifier extends NotificationPermissionNotifier {
   @override
@@ -101,11 +124,14 @@ void main() {
   late MockBackgroundWorkerLockService lockService;
   late MockBackgroundWorkerFgService fgService;
   late MockBackgroundSyncManager backgroundSync;
+  late MockBackgroundUploadSession session;
+  late TestDriftBackupNotifier backup;
   late ProviderContainer container;
   late TestWebsocketNotifier websocket;
   late AppLifeCycleNotifier lifeCycle;
   late int serverVersionCount;
   late int memoryLaneBuilds;
+  late AppConfig appConfig;
 
   setUpAll(() async {
     final logRepository = MockLogRepository();
@@ -130,8 +156,13 @@ void main() {
     lockService = MockBackgroundWorkerLockService();
     fgService = MockBackgroundWorkerFgService();
     backgroundSync = MockBackgroundSyncManager();
+    session = MockBackgroundUploadSession();
+    backup = TestDriftBackupNotifier();
     serverVersionCount = 0;
     memoryLaneBuilds = 0;
+    appConfig = defaultConfig;
+    when(() => session.begin()).thenAnswer((_) async => false);
+    when(() => session.end()).thenAnswer((_) async {});
 
     when(() => serverInfoService.getServerVersion()).thenAnswer((_) {
       serverVersionCount++;
@@ -152,11 +183,12 @@ void main() {
         websocketProvider.overrideWith((ref) {
           return websocket = TestWebsocketNotifier(ref);
         }),
-        backupProvider.overrideWith((_) => TestDriftBackupNotifier()),
+        backupProvider.overrideWith((_) => backup),
+        backgroundUploadSessionProvider.overrideWithValue(session),
         backgroundWorkerLockServiceProvider.overrideWithValue(lockService),
         backgroundWorkerFgServiceProvider.overrideWithValue(fgService),
         backgroundSyncProvider.overrideWithValue(backgroundSync),
-        appConfigProvider.overrideWithValue(defaultConfig),
+        appConfigProvider.overrideWith((_) => appConfig),
         notificationPermissionProvider.overrideWith((_) => TestNotificationPermissionNotifier()),
         galleryPermissionNotifier.overrideWith((_) => TestGalleryPermissionNotifier()),
         memoryLaneProvider.overrideWith((_) {
@@ -300,5 +332,111 @@ void main() {
     expect(lifeCycle.state, AppLifeCycleEnum.resumed);
     expect(serverVersionCount, 0);
     expect(websocket.connectCount, 0);
+  });
+
+  group('on Android', () {
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      websocket.throwOnConnect = false;
+    });
+
+    test('pausing during an upload keeps the backup running and the worker locked out', () async {
+      when(() => session.begin()).thenAnswer((_) async => true);
+
+      await lifeCycle.handleAppPause();
+
+      expect(backup.stopCount, 0);
+      expect(websocket.disconnectCount, 1);
+      verifyNever(() => lockService.unlock());
+    });
+
+    test('pausing without an upload stops the backup and unlocks the worker', () async {
+      await lifeCycle.handleAppPause();
+
+      expect(backup.stopCount, 1);
+      expect(websocket.disconnectCount, 1);
+      verify(() => lockService.unlock()).called(1);
+    });
+
+    test('coming back ends the background session', () async {
+      serverVersion.complete();
+      await lifeCycle.handleAppPause();
+      verifyNever(() => session.end());
+
+      await lifeCycle.handleAppResume();
+
+      verify(() => session.end()).called(1);
+    });
+
+    test('coming back while the service is starting abandons the pause', () async {
+      final starting = Completer<bool>();
+      when(() => session.begin()).thenAnswer((_) => starting.future);
+      serverVersion.complete();
+
+      final pause = lifeCycle.handleAppPause();
+      final resume = lifeCycle.handleAppResume();
+      starting.complete(true);
+      await Future.wait([pause, resume]);
+
+      expect(websocket.connectCount, 1);
+      expect(websocket.disconnectCount, 0);
+    });
+
+    group('after the running backup finished', () {
+      late Drift db;
+
+      setUp(() async {
+        db = Drift(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+        await StoreService.init(storeRepository: StoreRepository(db));
+        await Store.put(StoreKey.currentUser, UserStub.admin);
+        addTearDown(db.close);
+        appConfig = defaultConfig.copyWith(backup: defaultConfig.backup.copyWith(enabled: true));
+        serverVersion.complete();
+        await lifeCycle.handleAppPause();
+        await lifeCycle.handleAppResume();
+      });
+
+      test('a new backup may start while the notification shade is open', () async {
+        lifeCycle.handleAppInactivity();
+
+        expect(await backup.canRestart!(), isTrue);
+      });
+
+      test('no new backup starts once the app was left again', () async {
+        await lifeCycle.handleAppPause();
+
+        expect(await backup.canRestart!(), isFalse);
+      });
+
+      test('a failed sync is made up for as soon as the app is active again', () async {
+        when(() => backgroundSync.syncRemote()).thenAnswer((_) async => false);
+        expect(await backup.canRestart!(), isFalse);
+        when(() => backgroundSync.syncRemote()).thenAnswer((_) async => true);
+        backup.canRestart = null;
+
+        lifeCycle.handleAppInactivity();
+        await lifeCycle.handleAppResume();
+
+        expect(backup.canRestart, isNotNull);
+      });
+    });
+
+    test('an old resume that ends late does not break a newer one', () async {
+      when(() => session.begin()).thenAnswer((_) async => true);
+      serverVersion.complete();
+      final firstSync = Completer<bool>();
+      when(() => backgroundSync.syncRemote()).thenAnswer((_) => firstSync.future);
+      await lifeCycle.handleAppPause();
+      final firstResume = lifeCycle.handleAppResume();
+      await untilCalled(() => backgroundSync.syncRemote());
+
+      await lifeCycle.handleAppPause();
+      final secondResume = lifeCycle.handleAppResume();
+      await lifeCycle.handleAppPause();
+      await secondResume;
+      firstSync.complete(false);
+
+      await expectLater(firstResume, completes);
+    });
   });
 }

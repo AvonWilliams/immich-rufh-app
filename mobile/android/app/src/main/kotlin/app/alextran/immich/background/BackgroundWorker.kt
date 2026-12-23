@@ -24,6 +24,7 @@ import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.embedding.engine.loader.FlutterLoader
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 private const val TAG = "BackgroundWorker"
@@ -61,6 +62,9 @@ class BackgroundWorker(context: Context, params: WorkerParameters) :
     private const val NOTIFICATION_CHANNEL_ID = "immich::background_worker::notif"
     private const val NOTIFICATION_ID = 100
     private val activeWorker = AtomicReference<BackgroundWorker?>(null)
+    private val hasSkippedRun = AtomicBoolean(false)
+
+    fun takeSkippedRun(): Boolean = hasSkippedRun.getAndSet(false)
   }
 
   override fun startWork(): ListenableFuture<Result> {
@@ -71,6 +75,7 @@ class BackgroundWorker(context: Context, params: WorkerParameters) :
 
     if (BackgroundWorkerPreferences(ctx).isLocked() && BackgroundEngineLock.connectEngines > 0) {
       Log.i(TAG, "Foreground engine active, skipping background worker")
+      hasSkippedRun.set(true)
       activeWorker.compareAndSet(this, null)
       return Futures.immediateFuture(Result.success())
     }

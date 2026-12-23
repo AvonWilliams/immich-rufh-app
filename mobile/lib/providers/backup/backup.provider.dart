@@ -75,6 +75,7 @@ class BackupNotifier extends StateNotifier<BackupState> {
   final BackgroundUploadService _backgroundUploadService;
   final UploadSpeedManager _uploadSpeedManager;
   Completer<void>? _cancelToken;
+  Future<void>? _activeBackup;
 
   final _logger = Logger("BackupNotifier");
 
@@ -122,7 +123,24 @@ class BackupNotifier extends StateNotifier<BackupState> {
     state = state.copyWith(isSyncing: isSyncing);
   }
 
-  Future<void> startForegroundBackup(String userId) async {
+  Future<void> resumeForegroundBackup(String userId, {required Future<bool> Function() canRestart}) async {
+    final token = _cancelToken;
+    if (token != null) {
+      await _activeBackup;
+      if (!identical(_cancelToken, token) || !await canRestart() || !identical(_cancelToken, token)) {
+        return;
+      }
+    }
+    return startForegroundBackup(userId);
+  }
+
+  Future<void> startForegroundBackup(String userId) {
+    final backup = _runForegroundBackup(userId);
+    _activeBackup = backup.catchError((_) {});
+    return backup;
+  }
+
+  Future<void> _runForegroundBackup(String userId) async {
     // Cancel any existing backup before starting a new one
     if (_cancelToken != null) {
       stopForegroundBackup(reason: "restarting the backup");

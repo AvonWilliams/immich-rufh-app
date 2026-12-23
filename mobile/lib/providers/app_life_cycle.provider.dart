@@ -7,6 +7,7 @@ import 'package:immich_mobile/entities/store.entity.dart';
 import 'package:immich_mobile/extensions/platform_extensions.dart';
 import 'package:immich_mobile/providers/auth.provider.dart';
 import 'package:immich_mobile/providers/background_sync.provider.dart';
+import 'package:immich_mobile/providers/backup/background_upload_session.provider.dart';
 import 'package:immich_mobile/providers/backup/backup.provider.dart';
 import 'package:immich_mobile/providers/gallery_permission.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/memory.provider.dart';
@@ -38,6 +39,9 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
   Future<void> handleAppResume() async {
     state = AppLifeCycleEnum.resumed;
     _log.info("App resumed");
+    if (CurrentPlatform.isAndroid) {
+      unawaited(_ref.read(backgroundUploadSessionProvider).end());
+    }
 
     // Prevent overlapping resume operations
     if (_resumeOperation != null && !_resumeOperation!.isCompleted) {
@@ -50,17 +54,19 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
       _pauseOperation!.complete();
     }
 
-    _resumeOperation = Completer<void>();
+    final operation = _resumeOperation = Completer<void>();
 
     try {
       await _performResume();
     } catch (e, stackTrace) {
       _log.severe("Error during app resume", e, stackTrace);
     } finally {
-      if (!_resumeOperation!.isCompleted) {
-        _resumeOperation!.complete();
+      if (!operation.isCompleted) {
+        operation.complete();
       }
-      _resumeOperation = null;
+      if (identical(_resumeOperation, operation)) {
+        _resumeOperation = null;
+      }
     }
   }
 
@@ -170,17 +176,34 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
       final currentUser = Store.tryGet(StoreKey.currentUser);
       if (currentUser != null) {
         await _safeRun(
-          () => _ref.read(backupProvider.notifier).startForegroundBackup(currentUser.id),
+          () =>
+              _ref.read(backupProvider.notifier).resumeForegroundBackup(currentUser.id, canRestart: _canRestartBackup),
           "handleBackupResume",
         );
       }
     }
   }
 
+  Future<bool> _canRestartBackup() async {
+    if (!_isInForeground()) {
+      return false;
+    }
+    if (!await _ref.read(backgroundSyncProvider).syncRemote()) {
+      _wasPaused = true;
+      return false;
+    }
+    return _isInForeground();
+  }
+
+  bool _isInForeground() =>
+      _isResumeCurrent() &&
+      [AppLifeCycleEnum.resumed, AppLifeCycleEnum.active, AppLifeCycleEnum.inactive].contains(state);
+
+  bool _isResumeCurrent() => _resumeOperation?.isCompleted != true;
+
   // Helper method to check if operations should continue
   bool _shouldContinueOperation() {
-    return [AppLifeCycleEnum.resumed, AppLifeCycleEnum.active].contains(state) &&
-        (_resumeOperation?.isCompleted == false || _resumeOperation == null);
+    return [AppLifeCycleEnum.resumed, AppLifeCycleEnum.active].contains(state) && _isResumeCurrent();
   }
 
   void handleAppInactivity() {
@@ -204,24 +227,34 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
       _resumeOperation!.complete();
     }
 
-    _pauseOperation = Completer<void>();
+    final operation = _pauseOperation = Completer<void>();
 
     try {
-      unawaited(_ref.read(backgroundWorkerLockServiceProvider).unlock());
-      await _performPause();
+      final keepsUploading = CurrentPlatform.isAndroid && await _ref.read(backgroundUploadSessionProvider).begin();
+      if (operation.isCompleted) {
+        return;
+      }
+      if (!keepsUploading) {
+        unawaited(_ref.read(backgroundWorkerLockServiceProvider).unlock());
+      }
+      await _performPause(keepsUploading: keepsUploading);
     } catch (e, stackTrace) {
       _log.severe("Error during app pause", e, stackTrace);
     } finally {
-      if (!_pauseOperation!.isCompleted) {
-        _pauseOperation!.complete();
+      if (!operation.isCompleted) {
+        operation.complete();
       }
-      _pauseOperation = null;
+      if (identical(_pauseOperation, operation)) {
+        _pauseOperation = null;
+      }
     }
   }
 
-  Future<void> _performPause() {
+  Future<void> _performPause({required bool keepsUploading}) {
     if (_ref.read(authProvider).isAuthenticated) {
-      _ref.read(backupProvider.notifier).stopForegroundBackup(reason: "the app being sent to the background");
+      if (!keepsUploading) {
+        _ref.read(backupProvider.notifier).stopForegroundBackup(reason: "the app being sent to the background");
+      }
 
       _ref.read(websocketProvider.notifier).disconnect();
     }

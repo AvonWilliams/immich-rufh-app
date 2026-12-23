@@ -16,6 +16,15 @@ client, release pipeline, and documentation. For history of the retired Immich `
   re-evaluates the server endpoint once per step (create, `HEAD`, append, complete), switches to the working
   address, resumes the same upload via `HEAD` byte-offset, and clamps the chunk size to the new endpoint's
   `maxAppendSize`, so a Wi-Fi/mobile-data or tunnel switch no longer fails the whole file.
+- **Uploads keep going in the background (Android):** Pressing Home or locking the screen during an upload no longer
+  stops it. A notification shows how many files are done, the overall percentage and a **Stop** button. Stop keeps the
+  partial uploads, so the next upload resumes them. If the connection becomes metered, backup items that need Wi-Fi
+  stop and wait. Returning to the app lets a running backup finish instead of restarting it. The existing data sync
+  foreground service permission is used; there are no new permissions. With battery use set to Restricted, Android does
+  not allow this, so a backup stops when the app is left and resumes later, as before. The backup that follows a
+  background upload respects the **only while charging** setting.
+- **Upload progress is cleared when the upload sheet was closed:** Closing the sheet during a manual upload could leave old
+  progress on the thumbnail and show **Error occurred** after the upload had ended.
 
 ### Changed
 - **Play-compliant Wi-Fi LAN probe fallback:** When Android background tasks cannot read the Wi-Fi SSID (no location

@@ -38,7 +38,10 @@ class ShareIntentPage extends ConsumerWidget {
     }
 
     Future<void> upload() async {
-      final files = candidates.map((candidate) => candidate.file).toList();
+      final files = candidates
+          .where((candidate) => candidate.status != UploadStatus.complete)
+          .map((candidate) => candidate.file)
+          .toList();
       await ref.read(shareIntentUploadProvider.notifier).uploadAll(files);
     }
 

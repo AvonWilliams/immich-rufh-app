@@ -13,6 +13,7 @@ import 'package:immich_mobile/domain/services/upload/rufh_upload_router.dart';
 import 'package:immich_mobile/entities/store.entity.dart';
 import 'package:immich_mobile/infrastructure/repositories/settings.repository.dart';
 import 'package:immich_mobile/infrastructure/repositories/store.repository.dart';
+import 'package:immich_mobile/platform/connectivity_api.g.dart';
 import 'package:immich_mobile/repositories/upload.repository.dart';
 import 'package:immich_mobile/services/foreground_upload.service.dart';
 import 'package:mocktail/mocktail.dart';
@@ -68,6 +69,40 @@ class _BlockingRouter extends RufhUploadRouter {
       await cancelToken.future;
     }
     return UploadResult.cancelled();
+  }
+}
+
+class _ItemRouter extends RufhUploadRouter {
+  _ItemRouter(RufhDrift db) : super(uploads: db.rufhUploadRepository);
+
+  final Map<String, Completer<UploadResult>> results = {};
+  final Map<String, Completer<void>?> tokens = {};
+  final Map<String, void Function(int bytes, int totalBytes)?> progress = {};
+  void Function(Completer<void>? cancelToken)? onUpload;
+
+  @override
+  Future<UploadResult> upload({
+    required File file,
+    required String originalFileName,
+    required RufhUploadInfo info,
+    required Completer<void>? cancelToken,
+    void Function(int bytes, int totalBytes)? onProgress,
+    required String logContext,
+    required StockUpload stock,
+  }) async {
+    final id = info.deviceAssetId;
+    final result = results[id] = Completer<UploadResult>();
+    tokens[id] = cancelToken;
+    onUpload?.call(cancelToken);
+    progress[id] = onProgress;
+    unawaited(
+      cancelToken?.future.then((_) {
+        if (!result.isCompleted) {
+          result.complete(UploadResult.cancelled());
+        }
+      }),
+    );
+    return result.future;
   }
 }
 
@@ -396,5 +431,132 @@ void main() {
 
     sut.cancel();
     await Future.wait([first, second]).timeout(const Duration(seconds: 5));
+  });
+
+  group('activity', () {
+    late _ItemRouter router;
+    late ForegroundUploadService sut;
+
+    final assets = [for (var i = 1; i <= 4; i++) LocalAssetStub.image1.copyWith(id: 'asset-$i')];
+
+    setUp(() {
+      when(() => mockEntity.isLivePhoto).thenReturn(false);
+      router = _ItemRouter(rufhDb);
+      sut = ForegroundUploadService(
+        mockUploadRepository,
+        mockStorageRepository,
+        mockBackupRepository,
+        mockConnectivityApi,
+        mockAssetMediaRepository,
+        mockAssetService,
+        rufhRouter: router,
+      );
+    });
+
+    void succeed(String id) => router.results[id]!.complete(UploadResult.success(remoteAssetId: 'remote-$id'));
+
+    test('reports overall progress while uploads run and nothing once they end', () async {
+      expect(sut.activity.value, isNull);
+
+      final run = sut.uploadManual(assets);
+      await pumpEventQueue();
+      expect(sut.activity.value, (total: 4, finished: 0, progress: 0.0));
+
+      router.progress['asset-1']!(50, 100);
+      expect(sut.activity.value, (total: 4, finished: 0, progress: 0.125));
+
+      succeed('asset-1');
+      await pumpEventQueue();
+      expect(sut.activity.value, (total: 4, finished: 1, progress: 0.25));
+
+      succeed('asset-2');
+      succeed('asset-3');
+      await pumpEventQueue();
+      succeed('asset-4');
+      await run.timeout(const Duration(seconds: 5));
+      expect(sut.activity.value, isNull);
+    });
+
+    test('completing the caller token stops every upload', () async {
+      final token = Completer<void>();
+      final run = sut.uploadManual(assets, cancelToken: token);
+      await pumpEventQueue();
+
+      token.complete();
+      await run.timeout(const Duration(seconds: 5));
+
+      expect(router.tokens.values.every((token) => token!.isCompleted), isTrue);
+      expect(router.tokens.keys, ['asset-1', 'asset-2', 'asset-3']);
+      expect(sut.activity.value, isNull);
+    });
+
+    test('adds up uploads that run side by side', () async {
+      final first = sut.uploadManual([assets[0]]);
+      final second = sut.uploadManual([assets[1], assets[2]]);
+      await pumpEventQueue();
+      expect(sut.activity.value, (total: 3, finished: 0, progress: 0.0));
+
+      succeed('asset-1');
+      await first.timeout(const Duration(seconds: 5));
+      expect(sut.activity.value, (total: 2, finished: 0, progress: 0.0));
+
+      succeed('asset-2');
+      succeed('asset-3');
+      await second.timeout(const Duration(seconds: 5));
+      expect(sut.activity.value, isNull);
+    });
+
+    test('counts shared files', () async {
+      final shared = File('${tempDir.path}/shared.jpg')..writeAsBytesSync([1, 2, 3]);
+      final run = sut.uploadShareIntent([shared]);
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(sut.activity.value, (total: 1, finished: 0, progress: 0.0));
+
+      succeed(router.results.keys.single);
+      await run.timeout(const Duration(seconds: 5));
+      expect(sut.activity.value, isNull);
+    });
+
+    test('sends a file that was shared twice only once', () async {
+      final shared = File('${tempDir.path}/shared.jpg')..writeAsBytesSync([1, 2, 3]);
+      final sentTokens = <Completer<void>?>[];
+      router.onUpload = sentTokens.add;
+      final succeeded = <String>[];
+
+      final run = sut.uploadShareIntent([shared, File(shared.path)], onSuccess: (id, _) => succeeded.add(id));
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(sentTokens, hasLength(1));
+      succeed(router.results.keys.single);
+      await run.timeout(const Duration(seconds: 5));
+      expect(succeeded, hasLength(1));
+    });
+
+    test('stopWifiOnlyUploads defers backup items but keeps manual uploads going', () async {
+      when(() => mockBackupRepository.getCandidates(any())).thenAnswer((_) async => [assets[0], assets[1]]);
+      when(() => mockConnectivityApi.getCapabilities()).thenAnswer((_) async => [NetworkCapability.unmetered]);
+      final deferred = <String>[];
+      final backup = sut.uploadCandidates(
+        'user-1',
+        Completer<void>(),
+        callbacks: UploadCallbacks(onDeferred: deferred.add),
+      );
+      final manual = sut.uploadManual([assets[2]]);
+      await pumpEventQueue();
+      expect(router.tokens.keys, unorderedEquals(['asset-1', 'asset-2', 'asset-3']));
+
+      sut.stopWifiOnlyUploads();
+
+      await backup.timeout(const Duration(seconds: 5));
+      expect(deferred, unorderedEquals(['asset-1', 'asset-2']));
+      expect(router.tokens['asset-3']!.isCompleted, isFalse);
+      expect(sut.activity.value, (total: 1, finished: 0, progress: 0.0));
+
+      succeed('asset-3');
+      await manual.timeout(const Duration(seconds: 5));
+    });
   });
 }
