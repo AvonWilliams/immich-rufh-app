@@ -158,7 +158,9 @@ class AuthService {
     final savedWifiName = _authRepository.getPreferredWifiName();
     String? endpoint;
 
-    if (wifiName == savedWifiName) {
+    if (wifiName != null && wifiName == savedWifiName) {
+      endpoint = await _setLocalConnection();
+    } else if (wifiName == null && await _networkService.isOnWifi()) {
       endpoint = await _setLocalConnection();
     }
 

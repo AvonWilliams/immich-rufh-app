@@ -1,16 +1,24 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:immich_mobile/extensions/network_capability_extensions.dart';
+import 'package:immich_mobile/platform/connectivity_api.g.dart';
+import 'package:immich_mobile/providers/infrastructure/platform.provider.dart';
 import 'package:immich_mobile/repositories/network.repository.dart';
 import 'package:immich_mobile/repositories/permission.repository.dart';
 
 final networkServiceProvider = Provider((ref) {
-  return NetworkService(ref.watch(networkRepositoryProvider), ref.watch(permissionRepositoryProvider));
+  return NetworkService(
+    ref.watch(networkRepositoryProvider),
+    ref.watch(permissionRepositoryProvider),
+    ref.watch(connectivityApiProvider),
+  );
 });
 
 class NetworkService {
   final NetworkRepository _repository;
   final DevicePermissionRepository _permissionRepository;
+  final ConnectivityApi? _connectivityApi;
 
-  const NetworkService(this._repository, this._permissionRepository);
+  const NetworkService(this._repository, this._permissionRepository, [this._connectivityApi]);
 
   Future<bool> getLocationWhenInUserPermission() {
     return _permissionRepository.hasLocationWhenInUsePermission();
@@ -35,6 +43,19 @@ class NetworkService {
     }
 
     return await _repository.getWifiName();
+  }
+
+  Future<bool> isOnWifi() async {
+    final api = _connectivityApi;
+    if (api == null) {
+      return false;
+    }
+    try {
+      final capabilities = await api.getCapabilities();
+      return capabilities.hasWifi;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<bool> openSettings() {

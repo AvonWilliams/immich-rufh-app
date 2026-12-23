@@ -174,6 +174,8 @@ upload-mode behaviour and switching back to the official app. Coming from the re
 | Enforce stripped Android permissions & `location` foreground service checks on `.apk` builds (`rufh-apk-check.sh` parity with `.aab`) | ✅ | Next release (`rufh-v3`) |
 | Remove unreachable legacy `rufh-v37` main-database repair hook (new app ID never upgrades in place) | ✅ | Next release (`rufh-v3`) |
 | Point the "app out of date" banner button to RUFH GitHub Releases (so sideloaders without Obtainium get a direct update link) | ✅ | Next release (`rufh-v3`) |
+| Play-compliant Wi-Fi LAN probe fallback when Android background tasks cannot read the Wi-Fi SSID (zero location permission required) | ✅ | Next release (`rufh-v3`) |
+| Automatic mid-upload endpoint failover on transport drops and stalls (switches LAN ↔ external URL and resumes the same upload) | ✅ | Next release (`rufh-v3`) |
 | Google Play Store closed testing & public listing (`io.github.avonwilliams.rufh`) | N/A | In progress (Play Console closed testing) |
 | Physical iPhone testing & signed iOS distribution (TestFlight / AltStore) | ❌ | Future (needs physical iPhone testing) |
 | iOS background resumable uploads (currently foreground resumable; background uses `/api/assets`) | ❌ | Future |

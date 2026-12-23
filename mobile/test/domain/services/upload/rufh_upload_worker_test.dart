@@ -276,13 +276,16 @@ void main() {
     Duration? headRetryDelay = Duration.zero,
     List<Duration>? headRetryDelays,
     Future<void> Function(Duration duration, Future<void>? abortTrigger)? retryDelay,
+    Future<bool> Function()? refreshEndpoint,
+    Duration nonFinalPatchResponseTimeout = const Duration(seconds: 60),
   }) {
     return RufhUploadWorker(
       uploads: rufhDb.rufhUploadRepository,
-      uploadClient: RufhUploadClient(httpClient: client),
+      uploadClient: RufhUploadClient(httpClient: client, nonFinalPatchResponseTimeout: nonFinalPatchResponseTimeout),
       headRetryDelay: headRetryDelay,
       headRetryDelays: headRetryDelays,
       retryDelay: retryDelay,
+      refreshEndpoint: refreshEndpoint,
       minPieceSize: 16,
     );
   }
@@ -1108,6 +1111,231 @@ void main() {
     expect(server.requestLog.first, 'POST /api/uploads');
     expect(await rufhDb.rufhUploadRepository.getByLocalAssetId('local-1'), isNull);
   });
+
+  test('PATCH transport failure switches endpoint, clamps piece size, and resumes seamlessly', () async {
+    await Store.put(StoreKey.serverEndpoint, 'http://lan.local/api');
+    await setCapability(maxAppendSize: 100);
+    final server = _FakeServer();
+    var lanPatches = 0;
+    var refreshCalls = 0;
+    final externalPatchSizes = <int>[];
+    final seenHosts = <String>[];
+    final wrapper = _InterceptServer(server, (request) async {
+      seenHosts.add('${request.method} ${request.url.host}');
+      if (request.url.host == 'lan.local' && request.method == 'PATCH') {
+        lanPatches++;
+        if (lanPatches == 2) {
+          throw http.ClientException('Connection reset while leaving Wi-Fi');
+        }
+      }
+      if (request.url.host == 'ext.example.test' && request.method == 'PATCH') {
+        externalPatchSizes.add(request.bodyBytes.length);
+      }
+      return null;
+    });
+
+    final result = await runWorker(
+      customWorker(
+        wrapper.client,
+        refreshEndpoint: () async {
+          refreshCalls++;
+          await Store.put(StoreKey.serverEndpoint, 'https://ext.example.test/api');
+          await setCapability(maxAppendSize: 32);
+          return true;
+        },
+      ),
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(refreshCalls, 1);
+    expect(seenHosts, contains('POST lan.local'));
+    expect(seenHosts, contains('HEAD ext.example.test'));
+    expect(seenHosts, isNot(contains('HEAD lan.local')));
+    expect(externalPatchSizes, isNotEmpty);
+    expect(externalPatchSizes.every((size) => size <= 32), isTrue);
+    expect(server.assets[result.remoteAssetId], content);
+  });
+
+  test('PATCH stall switches endpoint and resumes instead of deferring', () async {
+    await Store.put(StoreKey.serverEndpoint, 'http://lan.local/api');
+    await setCapability(maxAppendSize: 100);
+    final server = _FakeServer();
+    final client = _StallOnceHttpClient(server);
+    var refreshCalls = 0;
+
+    final result = await runWorker(
+      customWorker(
+        client,
+        nonFinalPatchResponseTimeout: const Duration(milliseconds: 50),
+        refreshEndpoint: () async {
+          refreshCalls++;
+          await Store.put(StoreKey.serverEndpoint, 'https://ext.example.test/api');
+          return true;
+        },
+      ),
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(client.stalled, isTrue);
+    expect(refreshCalls, 1);
+    expect(client.seenHosts, contains('HEAD ext.example.test'));
+    expect(server.assets[result.remoteAssetId], content);
+  });
+
+  test('PATCH stall still defers when endpoint refresh reports no change', () async {
+    await Store.put(StoreKey.serverEndpoint, 'http://lan.local/api');
+    await setCapability(maxAppendSize: 100);
+    final server = _FakeServer();
+    final client = _StallOnceHttpClient(server);
+    var refreshCalls = 0;
+
+    final result = await runWorker(
+      customWorker(
+        client,
+        nonFinalPatchResponseTimeout: const Duration(milliseconds: 50),
+        refreshEndpoint: () async {
+          refreshCalls++;
+          return false;
+        },
+      ),
+    );
+
+    expect(result.isDeferred, isTrue);
+    expect(client.stalled, isTrue);
+    expect(refreshCalls, 1);
+  });
+
+  test('POST create transport failure switches endpoint and retries immediately', () async {
+    await Store.put(StoreKey.serverEndpoint, 'http://lan.local/api');
+    final server = _FakeServer();
+    var refreshCalls = 0;
+    final seenHosts = <String>[];
+    final wrapper = _InterceptServer(server, (request) async {
+      seenHosts.add('${request.method} ${request.url.host}');
+      if (request.url.host == 'lan.local' && request.method == 'POST') {
+        throw http.ClientException('Network is unreachable');
+      }
+      return null;
+    });
+
+    final result = await runWorker(
+      customWorker(
+        wrapper.client,
+        refreshEndpoint: () async {
+          refreshCalls++;
+          await Store.put(StoreKey.serverEndpoint, 'https://ext.example.test/api');
+          return true;
+        },
+      ),
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(refreshCalls, 1);
+    expect(seenHosts.first, 'POST lan.local');
+    expect(seenHosts, contains('POST ext.example.test'));
+    expect(server.assets[result.remoteAssetId], content);
+  });
+
+  test('HEAD resume transport failure switches endpoint immediately without backoff sleep', () async {
+    await Store.put(StoreKey.serverEndpoint, 'http://lan.local/api');
+    final server = _FakeServer();
+    final uploadId = server.seedMatchedUpload(content, storedBytes: 100);
+    await seedReservation(uploadUrl: uploadId, uploadLength: content.length, checksum: _sha1Base64(content));
+    var refreshCalls = 0;
+    final delays = <Duration>[];
+    final seenHosts = <String>[];
+    final wrapper = _InterceptServer(server, (request) async {
+      seenHosts.add('${request.method} ${request.url.host}');
+      if (request.url.host == 'lan.local' && request.method == 'HEAD') {
+        throw http.ClientException('Host unreachable');
+      }
+      return null;
+    });
+
+    final result = await runWorker(
+      customWorker(
+        wrapper.client,
+        headRetryDelay: null,
+        retryDelay: (duration, _) async => delays.add(duration),
+        refreshEndpoint: () async {
+          refreshCalls++;
+          await Store.put(StoreKey.serverEndpoint, 'https://ext.example.test/api');
+          return true;
+        },
+      ),
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(refreshCalls, 1);
+    expect(delays, isEmpty);
+    expect(seenHosts.first, 'HEAD lan.local');
+    expect(seenHosts, contains('HEAD ext.example.test'));
+    expect(server.assets[result.remoteAssetId], content);
+  });
+
+  test('PATCH 502 gateway failure switches to healthy backup endpoint and resumes seamlessly', () async {
+    await Store.put(StoreKey.serverEndpoint, 'https://tunnel1.example.test/api');
+    await setCapability(maxAppendSize: 100);
+    final server = _FakeServer();
+    var tunnel1Patches = 0;
+    var refreshCalls = 0;
+    final seenHosts = <String>[];
+    final wrapper = _InterceptServer(server, (request) async {
+      seenHosts.add('${request.method} ${request.url.host}');
+      if (request.url.host == 'tunnel1.example.test' && request.method == 'PATCH') {
+        tunnel1Patches++;
+        if (tunnel1Patches == 2) {
+          return http.Response('<html>Bad Gateway</html>', 502);
+        }
+      }
+      return null;
+    });
+
+    final result = await runWorker(
+      customWorker(
+        wrapper.client,
+        refreshEndpoint: () async {
+          refreshCalls++;
+          await Store.put(StoreKey.serverEndpoint, 'https://tunnel2.example.test/api');
+          return true;
+        },
+      ),
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(refreshCalls, 1);
+    expect(seenHosts, contains('POST tunnel1.example.test'));
+    expect(seenHosts, contains('HEAD tunnel2.example.test'));
+    expect(seenHosts, isNot(contains('HEAD tunnel1.example.test')));
+    expect(server.assets[result.remoteAssetId], content);
+  });
+
+  test('throwing refreshEndpoint callback does not crash upload recovery', () async {
+    final server = _FakeServer();
+    var dropped = false;
+    var refreshCalls = 0;
+    final wrapper = _InterceptServer(server, (request) async {
+      if (!dropped && request.method == 'PATCH') {
+        dropped = true;
+        throw http.ClientException('Transient socket drop');
+      }
+      return null;
+    });
+
+    final result = await runWorker(
+      customWorker(
+        wrapper.client,
+        refreshEndpoint: () async {
+          refreshCalls++;
+          throw StateError('endpoint refresh failed');
+        },
+      ),
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(refreshCalls, 1);
+    expect(server.assets[result.remoteAssetId], content);
+  });
 }
 
 class _FailResumableStartServer {
@@ -1247,6 +1475,35 @@ class _InterceptServer {
     }
     return base.handle(request);
   });
+}
+
+class _StallOnceHttpClient extends http.BaseClient {
+  _StallOnceHttpClient(this.base);
+
+  final _FakeServer base;
+  final List<String> seenHosts = [];
+  bool stalled = false;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    seenHosts.add('${request.method} ${request.url.host}');
+    final bytes = await request.finalize().toBytes();
+    if (!stalled && request.method == 'PATCH' && request.url.host == 'lan.local' && bytes.isNotEmpty) {
+      stalled = true;
+      await (request as http.Abortable).abortTrigger;
+      throw http.RequestAbortedException(request.url);
+    }
+    final materialized = http.Request(request.method, request.url)
+      ..headers.addAll(request.headers)
+      ..bodyBytes = bytes;
+    final response = await base.handle(materialized);
+    return http.StreamedResponse(
+      Stream<List<int>>.value(response.bodyBytes),
+      response.statusCode,
+      headers: response.headers,
+      request: request,
+    );
+  }
 }
 
 Future<File> _sparseFile(Directory dir, String name, int length) async {

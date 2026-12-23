@@ -28,6 +28,7 @@ class RufhUploadWorker {
     Duration? headRetryDelay,
     List<Duration>? headRetryDelays,
     this.retryDelay,
+    this.refreshEndpoint,
     this.stopwatchFactory = Stopwatch.new,
     this.minPieceSize = rufhMinPieceSize,
   }) : _client = uploadClient ?? RufhUploadClient(),
@@ -45,6 +46,7 @@ class RufhUploadWorker {
   final int minPieceSize;
   final List<Duration> headRetryDelays;
   final Future<void> Function(Duration duration, Future<void>? abortTrigger)? retryDelay;
+  final Future<bool> Function()? refreshEndpoint;
 
   static const List<Duration> defaultHeadRetryDelays = [
     Duration(seconds: 2),
@@ -76,11 +78,20 @@ class RufhUploadWorker {
     required String logContext,
   }) async {
     final key = reservationKey ?? deviceAssetId;
-    final serverEndpoint = Store.get(StoreKey.serverEndpoint);
     final capability = UploadCapabilityService().cached() ?? const UploadCapability(protocol: UploadProtocol.immichV4);
     final piece = pieceSize(capability.maxAppendSize, minPieceBytes: minPieceSize);
-    final fallbackCap = _conventionalFallbackCap(capability.maxAppendSize);
     final sizer = RufhPieceSizer(start: piece, ceiling: piece, floor: minPieceSize);
+
+    void clampSizerToCapability() {
+      final updated = UploadCapabilityService().cached();
+      if (updated == null) {
+        return;
+      }
+      final updatedPiece = pieceSize(updated.maxAppendSize, minPieceBytes: minPieceSize);
+      if (updatedPiece < sizer.ceiling) {
+        sizer.clampCeiling(updatedPiece);
+      }
+    }
 
     try {
       final initial = await _statOrReacquire(file, reacquireFile, deviceAssetId);
@@ -161,8 +172,16 @@ class RufhUploadWorker {
         String uploadId;
         int offset;
         if (row == null) {
-          final created = await _create(assetData, fileSize, base64Sha1, abortTrigger);
+          final created = await _create(
+            deviceAssetId,
+            assetData,
+            fileSize,
+            base64Sha1,
+            abortTrigger,
+            onEndpointRefreshed: clampSizerToCapability,
+          );
           final createdCode = created.statusCode;
+          final fallbackCap = _conventionalFallbackCap(UploadCapabilityService().cached()?.maxAppendSize);
           final resumableStartFailed =
               created.status == RufhStatus.failure &&
               (createdCode == null || createdCode == 104) &&
@@ -260,7 +279,15 @@ class RufhUploadWorker {
               }
               uploadId = createdId;
               offset = 0;
-              await _upsert(key, serverEndpoint, uploadId, fileSize, base64Sha1, fileMtime, livePhotoVideoId);
+              await _upsert(
+                key,
+                Store.get(StoreKey.serverEndpoint),
+                uploadId,
+                fileSize,
+                base64Sha1,
+                fileMtime,
+                livePhotoVideoId,
+              );
               row = await uploads.getByLocalAssetId(key);
               _logger.info('upload.create deviceAssetId=$deviceAssetId uploadId=$uploadId uploadLength=$fileSize');
             case RufhStatus.completed:
@@ -322,7 +349,12 @@ class RufhUploadWorker {
             continue;
           }
           uploadId = storedId;
-          final head = await _getOffset(uploadId, abortTrigger);
+          final head = await _getOffset(
+            deviceAssetId,
+            uploadId,
+            abortTrigger,
+            onEndpointRefreshed: clampSizerToCapability,
+          );
           _logHead(deviceAssetId, uploadId, head);
           if (head.status == RufhStatus.failure && head.statusCode == 400) {
             _logger.warning('upload.stale deviceAssetId=$deviceAssetId uploadId=$uploadId reason=head-400');
@@ -474,7 +506,12 @@ class RufhUploadWorker {
             case RufhStatus.completed:
               return await finish(uploadId, result.assetId, deleteReservation: true);
             case RufhStatus.offsetMismatch:
-              final head = await _getOffset(uploadId, abortTrigger);
+              final head = await _getOffset(
+                deviceAssetId,
+                uploadId,
+                abortTrigger,
+                onEndpointRefreshed: clampSizerToCapability,
+              );
               _logHead(deviceAssetId, uploadId, head, reason: 'after-409');
               if (head.status == RufhStatus.completed) {
                 return await finish(uploadId, null, allowUploadIdFallback: true, deleteReservation: true);
@@ -565,7 +602,12 @@ class RufhUploadWorker {
               }
               break appendLoop;
             case RufhStatus.alreadyCompleted:
-              final confirm = await _getOffset(uploadId, abortTrigger);
+              final confirm = await _getOffset(
+                deviceAssetId,
+                uploadId,
+                abortTrigger,
+                onEndpointRefreshed: clampSizerToCapability,
+              );
               _logHead(deviceAssetId, uploadId, confirm, reason: 'after-already-completed');
               if (confirm.status == RufhStatus.completed) {
                 return await finish(uploadId, null, allowUploadIdFallback: true, deleteReservation: true);
@@ -631,7 +673,17 @@ class RufhUploadWorker {
                   'upload.shrink deviceAssetId=$deviceAssetId reason=$reason from=$before to=${sizer.current}',
                 );
               }
-              final head = await _getOffset(uploadId, abortTrigger);
+              if (_isEndpointFailureStatus(result.statusCode)) {
+                if (await _tryRefreshEndpoint(deviceAssetId, abortTrigger, reason: 'append-transport')) {
+                  clampSizerToCapability();
+                }
+              }
+              final head = await _getOffset(
+                deviceAssetId,
+                uploadId,
+                abortTrigger,
+                onEndpointRefreshed: clampSizerToCapability,
+              );
               _logHead(deviceAssetId, uploadId, head, reason: 'after-failure');
               if (head.status == RufhStatus.completed) {
                 return await finish(uploadId, null, allowUploadIdFallback: true, deleteReservation: true);
@@ -663,6 +715,41 @@ class RufhUploadWorker {
                 errorMessage: _detailOr(result.detail, 'Upload failed (${result.status.name})'),
               );
             case RufhStatus.stalled:
+              if (await _tryRefreshEndpoint(deviceAssetId, abortTrigger, reason: 'append-stalled')) {
+                clampSizerToCapability();
+                final head = await _getOffset(
+                  deviceAssetId,
+                  uploadId,
+                  abortTrigger,
+                  onEndpointRefreshed: clampSizerToCapability,
+                );
+                _logHead(deviceAssetId, uploadId, head, reason: 'after-stalled-refresh');
+                if (head.status == RufhStatus.completed) {
+                  return await finish(uploadId, null, allowUploadIdFallback: true, deleteReservation: true);
+                }
+                if (head.status == RufhStatus.notFound) {
+                  await uploads.deleteByLocalAssetId(key);
+                  row = null;
+                  restarts++;
+                  if (restarts > _maxRestarts) {
+                    return UploadResult.error(statusCode: 404, errorMessage: 'Upload kept disappearing');
+                  }
+                  break appendLoop;
+                }
+                if (head.status == RufhStatus.appended) {
+                  final resumed = head.offset ?? offset;
+                  if (resumed > counters.furthest) {
+                    counters.furthest = resumed;
+                    counters.stalled = 0;
+                  } else {
+                    counters.stalled++;
+                  }
+                  if (counters.stalled < _maxStalledAppends) {
+                    offset = resumed;
+                    break;
+                  }
+                }
+              }
               _logger.warning('upload.defer deviceAssetId=$deviceAssetId uploadId=$uploadId reason=append-stalled');
               return UploadResult.deferred(reason: 'Upload stalled; the next run resumes it');
             case RufhStatus.quotaExceeded:
@@ -680,7 +767,12 @@ class RufhUploadWorker {
         }
 
         if (offset >= fileSize && row != null) {
-          final head = await _getOffset(uploadId, abortTrigger);
+          final head = await _getOffset(
+            deviceAssetId,
+            uploadId,
+            abortTrigger,
+            onEndpointRefreshed: clampSizerToCapability,
+          );
           _logHead(deviceAssetId, uploadId, head, reason: 'after-complete');
           if (head.status == RufhStatus.completed) {
             return await finish(uploadId, null, allowUploadIdFallback: true, deleteReservation: true);
@@ -704,6 +796,7 @@ class RufhUploadWorker {
           if (head.status == RufhStatus.appended && head.offset == fileSize) {
             var completionBusy = 0;
             var completionMismatch = 0;
+            var completionRefreshed = false;
             completionLoop:
             while (true) {
               final done = await _client.append(
@@ -725,7 +818,12 @@ class RufhUploadWorker {
                 case RufhStatus.completed:
                   return await finish(uploadId, done.assetId, deleteReservation: true);
                 case RufhStatus.alreadyCompleted:
-                  final confirm = await _getOffset(uploadId, abortTrigger);
+                  final confirm = await _getOffset(
+                    deviceAssetId,
+                    uploadId,
+                    abortTrigger,
+                    onEndpointRefreshed: clampSizerToCapability,
+                  );
                   _logHead(deviceAssetId, uploadId, confirm, reason: 'after-already-completed');
                   if (confirm.status == RufhStatus.completed) {
                     return await finish(uploadId, null, allowUploadIdFallback: true, deleteReservation: true);
@@ -756,7 +854,12 @@ class RufhUploadWorker {
                   continue completionLoop;
                 case RufhStatus.offsetMismatch:
                   completionMismatch++;
-                  final synced = await _getOffset(uploadId, abortTrigger);
+                  final synced = await _getOffset(
+                    deviceAssetId,
+                    uploadId,
+                    abortTrigger,
+                    onEndpointRefreshed: clampSizerToCapability,
+                  );
                   _logHead(deviceAssetId, uploadId, synced, reason: 'after-complete-409');
                   if (synced.status == RufhStatus.completed) {
                     return await finish(uploadId, null, allowUploadIdFallback: true, deleteReservation: true);
@@ -831,6 +934,13 @@ class RufhUploadWorker {
                   }
                   continue runLoop;
                 case RufhStatus.stalled:
+                  if (!completionRefreshed) {
+                    completionRefreshed = true;
+                    if (await _tryRefreshEndpoint(deviceAssetId, abortTrigger, reason: 'complete-stalled')) {
+                      clampSizerToCapability();
+                      continue runLoop;
+                    }
+                  }
                   return UploadResult.deferred(
                     reason: 'Upload completion could not be confirmed; the next run resumes',
                   );
@@ -840,6 +950,13 @@ class RufhUploadWorker {
                       statusCode: done.statusCode,
                       errorMessage: _detailOr(done.detail, 'Upload did not complete (${done.status.name})'),
                     );
+                  }
+                  if (_isEndpointFailureStatus(done.statusCode) && !completionRefreshed) {
+                    completionRefreshed = true;
+                    if (await _tryRefreshEndpoint(deviceAssetId, abortTrigger, reason: 'complete-transport')) {
+                      clampSizerToCapability();
+                      continue runLoop;
+                    }
                   }
                   return UploadResult.deferred(
                     reason: 'Upload completion could not be confirmed; the next run resumes',
@@ -868,12 +985,15 @@ class RufhUploadWorker {
   }
 
   Future<RufhResult> _create(
+    String deviceAssetId,
     RufhAssetData assetData,
     int fileSize,
     String base64Sha1,
-    Future<void>? abortTrigger,
-  ) async {
+    Future<void>? abortTrigger, {
+    void Function()? onEndpointRefreshed,
+  }) async {
     var last = const RufhResult(RufhStatus.failure, detail: 'Failed to create upload');
+    var refreshedEndpoint = false;
     for (var attempt = 0; attempt < 5; attempt++) {
       final result = await _client.create(
         totalBytes: fileSize,
@@ -882,6 +1002,14 @@ class RufhUploadWorker {
         abortTrigger: abortTrigger,
       );
       last = result;
+      if (result.status == RufhStatus.failure && _isEndpointFailureStatus(result.statusCode) && !refreshedEndpoint) {
+        refreshedEndpoint = true;
+        if (await _tryRefreshEndpoint(deviceAssetId, abortTrigger, reason: 'create-transport')) {
+          onEndpointRefreshed?.call();
+          attempt--;
+          continue;
+        }
+      }
       final transientFailure =
           result.status == RufhStatus.failure && (result.statusCode == 502 || result.statusCode == 504);
       if (result.status != RufhStatus.busy && !transientFailure) {
@@ -919,10 +1047,16 @@ class RufhUploadWorker {
     );
   }
 
-  Future<RufhResult> _getOffset(String uploadId, Future<void>? abortTrigger) async {
+  Future<RufhResult> _getOffset(
+    String deviceAssetId,
+    String uploadId,
+    Future<void>? abortTrigger, {
+    void Function()? onEndpointRefreshed,
+  }) async {
     final delays = headRetryDelays;
     var last = const RufhResult(RufhStatus.busy);
     final attempts = delays.length + 1;
+    var refreshedEndpoint = false;
     for (var attempt = 0; attempt < attempts; attempt++) {
       final result = await _client.getOffset(uploadId: uploadId, abortTrigger: abortTrigger);
       last = result;
@@ -936,6 +1070,14 @@ class RufhUploadWorker {
       if (result.status == RufhStatus.failure) {
         if (_isNonRetriableStatus(result.statusCode)) {
           return result;
+        }
+        if (_isEndpointFailureStatus(result.statusCode) && !refreshedEndpoint) {
+          refreshedEndpoint = true;
+          if (await _tryRefreshEndpoint(deviceAssetId, abortTrigger, reason: 'head-transport')) {
+            onEndpointRefreshed?.call();
+            attempt--;
+            continue;
+          }
         }
         if (attempt + 1 >= attempts) {
           break;
@@ -961,6 +1103,40 @@ class RufhUploadWorker {
       );
     }
     return last;
+  }
+
+  Future<bool> _tryRefreshEndpoint(String deviceAssetId, Future<void>? abortTrigger, {required String reason}) async {
+    final refresh = refreshEndpoint;
+    if (refresh == null) {
+      return false;
+    }
+    Future<bool> runRefresh() async {
+      try {
+        return await refresh();
+      } on http.RequestAbortedException {
+        rethrow;
+      } catch (error) {
+        _logger.warning(
+          'upload.endpoint-refresh-failed deviceAssetId=$deviceAssetId reason=$reason '
+          'error=${sanitizeRufhDetail(error.toString())}',
+        );
+        return false;
+      }
+    }
+
+    final bool? switched;
+    if (abortTrigger == null) {
+      switched = await runRefresh();
+    } else {
+      switched = await Future.any<bool?>([runRefresh(), abortTrigger.then((_) => null)]);
+    }
+    if (switched == null) {
+      throw http.RequestAbortedException();
+    }
+    if (switched) {
+      _logger.info('upload.endpoint-refresh deviceAssetId=$deviceAssetId reason=$reason switched=true');
+    }
+    return switched;
   }
 
   static String? _uploadIdFromStoredUrl(String value) => parseRufhIdFromLocation(value);
@@ -1100,6 +1276,9 @@ class RufhUploadWorker {
     }
     return maxConventionalFallbackBytes;
   }
+
+  static bool _isEndpointFailureStatus(int? statusCode) =>
+      statusCode == null || statusCode == 502 || statusCode == 504 || (statusCode >= 520 && statusCode <= 530);
 
   static bool _isNonRetriableStatus(int? statusCode) =>
       statusCode == 400 || statusCode == 401 || statusCode == 403 || statusCode == 411 || statusCode == 415;

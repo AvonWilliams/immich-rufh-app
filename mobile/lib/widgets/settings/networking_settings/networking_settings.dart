@@ -44,6 +44,8 @@ class NetworkingSettings extends HookConsumerWidget {
               title: Text(context.t.location_permission),
               content: Text(context.t.location_permission_content),
               actions: [
+                if (CurrentPlatform.isAndroid)
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t.skip)),
                 TextButton(
                   onPressed: () async {
                     final isGrant = await ref.read(networkProvider.notifier).requestWifiReadPermission();

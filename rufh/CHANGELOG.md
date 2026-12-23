@@ -6,6 +6,36 @@ This repository keeps official Immich `v4.0.0` `server/` completely unmodified a
 client, release pipeline, and documentation. For history of the retired Immich `v3.4.3` server + app fork, see
 [`AvonWilliams/rufh-for-immich`](https://github.com/AvonWilliams/rufh-for-immich).
 
+## Unreleased (next release: rufh-v3)
+
+*Base: official Immich `v4.0.0` (Android build `4000100`, package ID `io.github.avonwilliams.rufh`).*
+
+### Added
+- **Automatic mid-upload endpoint failover:** When the Automatic URL switching feature is on and an in-flight
+  resumable upload hits a transport drop, a stalled append, or a `502`/`504`/`520`–`530` gateway error, the worker
+  re-evaluates the server endpoint once per step (create, `HEAD`, append, complete), switches to the working
+  address, resumes the same upload via `HEAD` byte-offset, and clamps the chunk size to the new endpoint's
+  `maxAppendSize`, so a Wi-Fi/mobile-data or tunnel switch no longer fails the whole file.
+
+### Changed
+- **Play-compliant Wi-Fi LAN probe fallback:** When Android background tasks cannot read the Wi-Fi SSID (no location
+  permission needed), Automatic URL switching now probes the saved local endpoint whenever the device is on Wi-Fi
+  instead of silently falling back to the external address.
+- **Optional Android location prompt:** The Android **Location permission** dialog shown when turning on Automatic
+  URL switching has a **Skip** button next to **Grant permission**, so you can continue with LAN probing only.
+  iOS behaviour is unchanged.
+- **App-update banner:** When a newer RUFH client is available the banner shows an **Update** button that opens
+  the RUFH GitHub Releases page.
+- **Upload mode settings in both places:** The Upload mode status line and **Use standard uploads** toggle now
+  appear in both **Settings → Backup** and **Backup → options**.
+- **Release checks:** `.github/scripts/rufh-apk-check.sh` now enforces the same forbidden-permission and
+  `location` foreground-service checks as `rufh-aab-check.sh`, and `FAST_CHECK_CMD` / `tools/build/check.sh`
+  format-check fork test files.
+
+### Removed
+- **Unreachable legacy `rufh-v37` main-database repair hook:** Deleted `main_database_repair.dart`, its call from
+  `DataController`, and its test.
+
 ## [rufh-v2] — 2026-12-20
 
 *Base: official Immich `v4.0.0` (Android build `4000100`, package ID `io.github.avonwilliams.rufh`).*
