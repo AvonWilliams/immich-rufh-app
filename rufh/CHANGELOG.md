@@ -6,10 +6,10 @@ This repository keeps official Immich `v4.0.0` `server/` completely unmodified a
 client, release pipeline, and documentation. For history of the retired Immich `v3.4.3` server + app fork, see
 [`AvonWilliams/rufh-for-immich`](https://github.com/AvonWilliams/rufh-for-immich).
 
-## Unreleased (next release: rufh-v3)
+## [rufh-v3] — 2026-12-23
 
-*Base: official Immich `v4.0.0` (Android build `4000101`, package ID `io.github.avonwilliams.rufh`). Changes are since
-the published `rufh-v2`. No new Android permissions.*
+*Base: official Immich `v4.0.0` (Android build `4000102`, package ID `io.github.avonwilliams.rufh`). Changes are since
+`rufh-v2`. The app code is the same as in the pre-release `rufh-rc3` (build `4000101`). No new Android permissions.*
 
 ### Added
 - **Uploads keep going in the background (Android):** Pressing Home or locking the screen during an upload no longer

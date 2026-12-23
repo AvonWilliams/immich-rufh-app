@@ -125,7 +125,7 @@ app's **Use standard uploads** toggle (and automatic fallback) covers such a cha
 Download the Android APK and its `.sha256` sidecar from
 [GitHub Releases](https://github.com/AvonWilliams/immich-rufh-app/releases/latest) into the same folder. Starting with
 `rufh-v2`, each release also attaches an Android App Bundle (`.aab`) for the Play Store; Android users installing by hand
-use the `.apk`. For example, `rufh-v2` ships `rufh-immich-4.0.0-4000100-rufh-v2.apk`; substitute `<apk>` and `<tag>` for
+use the `.apk`. For example, `rufh-v3` ships `rufh-immich-4.0.0-4000102-rufh-v3.apk`; substitute `<apk>` and `<tag>` for
 the release you download.
 
 ```sh
@@ -170,14 +170,14 @@ upload-mode behaviour and switching back to the official app. Coming from the re
 
 | Plan | Committed | Availability |
 | --- | :---: | --- |
-| Show **Upload mode / Use standard uploads** in both **Settings → Backup** and **Backup → options** | ✅ | Next release (`rufh-v3`) |
-| Enforce stripped Android permissions & `location` foreground service checks on `.apk` builds (`rufh-apk-check.sh` parity with `.aab`) | ✅ | Next release (`rufh-v3`) |
-| Remove unreachable legacy `rufh-v37` main-database repair hook (new app ID never upgrades in place) | ✅ | Next release (`rufh-v3`) |
-| Point the "app out of date" banner button to RUFH GitHub Releases (so sideloaders without Obtainium get a direct update link) | ✅ | Next release (`rufh-v3`) |
-| Play-compliant Wi-Fi LAN probe fallback when Android background tasks cannot read the Wi-Fi SSID (zero location permission required) | ✅ | Next release (`rufh-v3`) |
-| Automatic mid-upload endpoint failover on transport drops and stalls (switches LAN ↔ external URL and resumes the same upload) | ✅ | Next release (`rufh-v3`) |
-| Keep uploads running after pressing Home or locking the screen on Android, with progress and a **Stop** button in the notification | ✅ | Next release (`rufh-v3`) |
-| Use less memory during uploads and keep file hashing off the thread that draws the screen | ✅ | Next release (`rufh-v3`) |
+| Show **Upload mode / Use standard uploads** in both **Settings → Backup** and **Backup → options** | ✅ | Released in `rufh-v3` |
+| Enforce stripped Android permissions & `location` foreground service checks on `.apk` builds (`rufh-apk-check.sh` parity with `.aab`) | ✅ | Released in `rufh-v3` |
+| Remove unreachable legacy `rufh-v37` main-database repair hook (new app ID never upgrades in place) | ✅ | Released in `rufh-v3` |
+| Point the "app out of date" banner button to RUFH GitHub Releases (so sideloaders without Obtainium get a direct update link) | ✅ | Released in `rufh-v3` |
+| Play-compliant Wi-Fi LAN probe fallback when Android background tasks cannot read the Wi-Fi SSID (zero location permission required) | ✅ | Released in `rufh-v3` |
+| Automatic mid-upload endpoint failover on transport drops and stalls (switches LAN ↔ external URL and resumes the same upload) | ✅ | Released in `rufh-v3` |
+| Keep uploads running after pressing Home or locking the screen on Android, with progress and a **Stop** button in the notification | ✅ | Released in `rufh-v3` |
+| Use less memory during uploads and keep file hashing off the thread that draws the screen | ✅ | Released in `rufh-v3` |
 | Google Play Store closed testing & public listing (`io.github.avonwilliams.rufh`) | N/A | In progress (Play Console closed testing) |
 | Physical iPhone testing & signed iOS distribution (TestFlight / AltStore) | ❌ | Future (needs physical iPhone testing) |
 | iOS background resumable uploads (currently foreground resumable; background uses `/api/assets`) | ❌ | Future |

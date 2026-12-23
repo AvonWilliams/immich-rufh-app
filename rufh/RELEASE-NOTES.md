@@ -94,7 +94,9 @@ version code, launcher label, signing certificate, non-debuggable, ABIs, native 
 `bundletool` merged-manifest verification of package, version code, target SDK, non-debuggable, and stripped
 permissions/foreground service types).
 A test build with the same app changes was also tried by hand on an Android 14 emulator: background uploads, Stop and
-resume, a network cut, and a 180 MB video sent in three chunks.
+resume, a network cut, and a 180 MB video sent in three chunks. The pre-release `rufh-rc3`, which has the same app code,
+was tried on a physical Android phone: a large upload with the screen locked, and a switch between Wi-Fi and mobile
+data during an upload.
 The server is stock Immich `v4.0.0`; it is not rebuilt or modified here.
 
 ## Privacy and reporting

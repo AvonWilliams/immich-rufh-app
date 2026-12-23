@@ -27,7 +27,7 @@ platform :android do
       task: 'bundle',
       build_type: 'Release',
       properties: {
-        "android.injected.version.code" => 4000100,
+        "android.injected.version.code" => 4000102,
         "android.injected.version.name" => "4.0.0",
       }
     )
@@ -40,7 +40,7 @@ platform :android do
       task: 'bundle',
       build_type: 'Release',
       properties: {
-        "android.injected.version.code" => 4000100,
+        "android.injected.version.code" => 4000102,
         "android.injected.version.name" => "4.0.0",
       }
     )
