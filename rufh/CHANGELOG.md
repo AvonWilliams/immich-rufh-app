@@ -28,6 +28,11 @@ client, release pipeline, and documentation. For history of the retired Immich `
   means.
 
 ### Fixed
+- **Background backup notification staying on (not in `rufh-rc5`):** On a very slow or broken connection, a background
+  backup could keep running, with its notification, for up to 20 minutes, even with the app open. It now ends after
+  2 minutes in which no file finishes and less than 4 MB is sent, and tries again later from where it stopped. Opening the
+  app stops it straight away instead of waiting for the server to answer. Standard uploads keep the 20 minutes, because
+  they cannot be resumed.
 - **Broken upload database:** If the app cannot read its own record of unfinished uploads, it now uses standard uploads
   instead of stopping the whole backup.
 - **Stop button in the upload notification:** Pressing **Stop** could now and then open the app and leave the upload

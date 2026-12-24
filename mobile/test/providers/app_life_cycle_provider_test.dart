@@ -358,6 +358,25 @@ void main() {
       verify(() => lockService.unlock()).called(1);
     });
 
+    test('coming back locks out the background worker before the server answers', () async {
+      await startResume();
+
+      expect(serverVersion.isCompleted, isFalse);
+      verify(() => lockService.lock()).called(1);
+      serverVersion.complete();
+    });
+
+    test('leaving again before the server answers unlocks the background worker', () async {
+      await startResume();
+      clearInteractions(lockService);
+
+      await lifeCycle.handleAppPause();
+      await releaseResume();
+
+      verify(() => lockService.unlock()).called(1);
+      verifyNever(() => lockService.lock());
+    });
+
     test('coming back ends the background session', () async {
       serverVersion.complete();
       await lifeCycle.handleAppPause();

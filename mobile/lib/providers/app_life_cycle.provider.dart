@@ -84,6 +84,7 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
       return;
     }
     _wasPaused = false;
+    unawaited(_ref.read(backgroundWorkerLockServiceProvider).lock());
 
     final isAuthenticated = _ref.read(authProvider).isAuthenticated;
 
@@ -120,8 +121,6 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
   }
 
   Future<void> _handleBetaTimelineResume() async {
-    unawaited(_ref.read(backgroundWorkerLockServiceProvider).lock());
-
     // Give isolates time to complete any ongoing database transactions
     await Future.delayed(const Duration(milliseconds: 500));
 

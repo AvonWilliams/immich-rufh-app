@@ -12,6 +12,8 @@ import 'package:immich_mobile/domain/services/local_sync.service.dart';
 import 'package:immich_mobile/domain/services/log.service.dart';
 import 'package:immich_mobile/domain/services/sync_linked_album.service.dart';
 import 'package:immich_mobile/domain/services/sync_stream.service.dart';
+import 'package:immich_mobile/domain/services/upload/rufh_upload_router.dart';
+import 'package:immich_mobile/domain/services/upload/slow_upload_watch.dart';
 import 'package:immich_mobile/domain/services/upload/upload_capability.service.dart';
 // ignore: library_prefixes
 import 'package:immich_mobile/entities/store.entity.dart' as dbStore;
@@ -313,29 +315,51 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
       final uploadService = _ref?.read(foregroundUploadServiceProvider);
       var failed = 0;
       var unlinked = 0;
+      var isTooSlow = false;
       Future<void>? albumSync;
-      await uploadService?.uploadCandidates(
-        currentUser.id,
-        _cancellationToken,
-        callbacks: UploadCallbacks(
-          onSuccess: (_, _) {
-            unlinked += 1;
-            // Sync albums without blocking uploads, skip if one is already running
-            if (unlinked >= 10 && albumSync == null) {
-              unlinked = 0;
-              albumSync = _syncLinkedAlbums(currentUser.id).whenComplete(() => albumSync = null);
-            }
-          },
-          onError: (_, _) => failed += 1,
-          onDeferred: (_) => failed += 1,
-        ),
-        useSequentialUpload: true,
-      );
+      final canResumeUploads = _ref?.read(rufhUploadRouterProvider).mode == RufhUploadMode.resumableV4;
+      final slowWatch = canResumeUploads
+          ? SlowUploadWatch(
+              onSlow: () {
+                if (_cancellationToken.isCompleted) {
+                  return;
+                }
+                _logger.warning("Uploads are too slow, ending the background backup and retrying later");
+                isTooSlow = true;
+                _cancellationToken.complete();
+              },
+            )
+          : null;
+      slowWatch?.restart();
+      await uploadService
+          ?.uploadCandidates(
+            currentUser.id,
+            _cancellationToken,
+            callbacks: UploadCallbacks(
+              onProgress: (id, _, bytes, _) => slowWatch?.recordProgress(id, bytes),
+              onSuccess: (_, _) {
+                slowWatch?.restart();
+                unlinked += 1;
+                // Sync albums without blocking uploads, skip if one is already running
+                if (unlinked >= 10 && albumSync == null) {
+                  unlinked = 0;
+                  albumSync = _syncLinkedAlbums(currentUser.id).whenComplete(() => albumSync = null);
+                }
+              },
+              onError: (_, _) {
+                slowWatch?.restart();
+                failed += 1;
+              },
+              onDeferred: (_) => failed += 1,
+            ),
+            useSequentialUpload: true,
+          )
+          .whenComplete(() => slowWatch?.stop());
       await albumSync;
       _logger.info("Background backup finished, $failed uploads failed");
       await _syncLinkedAlbums(currentUser.id);
       // Retry when at least one upload failed
-      return failed > 0;
+      return failed > 0 || isTooSlow;
     }, (error, stack) => dPrint(() => "Error in backup zone $error, $stack"));
     return needsRetry ?? true;
   }

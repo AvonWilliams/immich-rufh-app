@@ -15,8 +15,11 @@ import 'package:immich_mobile/domain/services/hash.service.dart';
 import 'package:immich_mobile/domain/services/local_sync.service.dart';
 import 'package:immich_mobile/domain/services/sync_linked_album.service.dart';
 import 'package:immich_mobile/domain/services/sync_stream.service.dart';
+import 'package:immich_mobile/domain/services/upload/rufh_upload_router.dart';
 import 'package:immich_mobile/infrastructure/repositories/settings.repository.dart';
+import 'package:immich_mobile/providers/infrastructure/platform.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/sync.provider.dart';
+import 'package:immich_mobile/providers/infrastructure/upload.provider.dart';
 import 'package:immich_mobile/providers/user.provider.dart';
 import 'package:immich_mobile/services/background_upload.service.dart';
 import 'package:immich_mobile/services/foreground_upload.service.dart';
@@ -35,8 +38,15 @@ class MockHashService extends Mock implements HashService {}
 
 class MockSyncLinkedAlbumService extends Mock implements SyncLinkedAlbumService {}
 
+class FakeRufhUploadRouter extends Fake implements RufhUploadRouter {
+  @override
+  RufhUploadMode mode = RufhUploadMode.resumableV4;
+}
+
 void main() {
   late BackgroundWorkerBgService sut;
+  late BackgroundWorkerBgService Function() createWorker;
+  late FakeRufhUploadRouter router;
   late MockSyncStreamService mockRemoteSyncService;
   late MockBackgroundUploadService mockBackgroundUploadService;
   late MockForegroundUploadService mockForegroundUploadService;
@@ -69,7 +79,10 @@ void main() {
     mockBackgroundUploadService = MockBackgroundUploadService();
     mockForegroundUploadService = MockForegroundUploadService();
     mockSyncLinkedAlbumService = MockSyncLinkedAlbumService();
+    router = FakeRufhUploadRouter();
+    final mockNativeSyncApi = MockNativeSyncApi();
 
+    when(() => mockNativeSyncApi.cancelHashing()).thenAnswer((_) async {});
     when(() => mockLocalSyncService.sync()).thenAnswer((_) async {});
     when(() => mockHashService.hashAssets()).thenAnswer((_) async {});
     when(() => mockUserService.tryGetMyUser()).thenReturn(UserStub.admin);
@@ -82,7 +95,7 @@ void main() {
       () => mockSyncLinkedAlbumService.syncLinkedAlbums(any(), cancellation: any(named: 'cancellation')),
     ).thenAnswer((_) async => albumSteps += 1);
 
-    sut = BackgroundWorkerBgService(
+    createWorker = () => BackgroundWorkerBgService(
       dataController: MockDataController(),
       apiService: MockApiService(),
       overrides: [
@@ -91,10 +104,13 @@ void main() {
         hashServiceProvider.overrideWithValue(mockHashService),
         currentUserProvider.overrideWith((ref) => CurrentUserProvider(mockUserService)),
         foregroundUploadServiceProvider.overrideWithValue(mockForegroundUploadService),
+        rufhUploadRouterProvider.overrideWithValue(router),
+        nativeSyncApiProvider.overrideWithValue(mockNativeSyncApi),
         backgroundUploadServiceProvider.overrideWithValue(mockBackgroundUploadService),
         syncLinkedAlbumServiceProvider.overrideWithValue(mockSyncLinkedAlbumService),
       ],
     );
+    sut = createWorker();
   });
 
   group('onAndroidUpload', () {
@@ -185,6 +201,126 @@ void main() {
         async.elapse(const Duration(minutes: 21));
 
         expect(albumSteps, 0);
+      });
+    });
+
+    group('on a slow connection', () {
+      const kilobyte = 1024;
+      const fileSize = 300 * 1024 * kilobyte;
+      late bool? needsRetry;
+
+      void run(FakeAsync async, Future<void> Function(UploadCallbacks callbacks, Completer<void> token) uploads) {
+        needsRetry = null;
+        sut = createWorker();
+        when(
+          () => mockForegroundUploadService.uploadCandidates(
+            any(),
+            any(),
+            callbacks: any(named: 'callbacks'),
+            useSequentialUpload: true,
+          ),
+        ).thenAnswer(
+          (invocation) => uploads(
+            invocation.namedArguments[#callbacks] as UploadCallbacks,
+            invocation.positionalArguments[1] as Completer<void>,
+          ),
+        );
+        unawaited(sut.onAndroidUpload(20).then((result) => needsRetry = result));
+        async.flushMicrotasks();
+      }
+
+      Future<void> uploadAt(int bytesPerSecond, UploadCallbacks callbacks, Completer<void> token, {int offset = 0}) {
+        var bytes = offset;
+        callbacks.onProgress?.call('local-1', 'video.mp4', bytes, fileSize);
+        final ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+          bytes += bytesPerSecond;
+          callbacks.onProgress?.call('local-1', 'video.mp4', bytes, fileSize);
+        });
+        return token.future.whenComplete(ticker.cancel);
+      }
+
+      test('ends the run and asks for a retry when nothing is sent', () {
+        fakeAsync((async) {
+          run(async, (_, token) => token.future);
+
+          async.elapse(const Duration(seconds: 119));
+          expect(needsRetry, isNull);
+
+          async.elapse(const Duration(seconds: 2));
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('ends the run when the upload only trickles', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) => uploadAt(16 * kilobyte, callbacks, token));
+
+          async.elapse(const Duration(seconds: 121));
+
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('does not count the part that was already on the server', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) => uploadAt(0, callbacks, token, offset: fileSize ~/ 2));
+
+          async.elapse(const Duration(seconds: 121));
+
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('ends the run when every upload is put off', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) {
+            final ticker = Timer.periodic(const Duration(seconds: 45), (_) => callbacks.onDeferred?.call('local-1'));
+            return token.future.whenComplete(ticker.cancel);
+          });
+
+          async.elapse(const Duration(seconds: 121));
+
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('keeps a large upload going at a normal speed', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) => uploadAt(100 * kilobyte, callbacks, token));
+
+          async.elapse(const Duration(minutes: 15));
+
+          expect(needsRetry, isNull);
+        });
+      });
+
+      test('keeps going while small files are finishing', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) {
+            final ticker = Timer.periodic(
+              const Duration(seconds: 90),
+              (tick) => callbacks.onSuccess?.call('local-${tick.tick}', 'remote-${tick.tick}'),
+            );
+            return token.future.whenComplete(ticker.cancel);
+          });
+
+          async.elapse(const Duration(minutes: 9));
+
+          expect(needsRetry, isNull);
+        });
+      });
+
+      test('leaves standard uploads alone, they cannot be resumed', () {
+        fakeAsync((async) {
+          router.mode = RufhUploadMode.serverLegacy;
+          run(async, (callbacks, token) => uploadAt(16 * kilobyte, callbacks, token));
+
+          async.elapse(const Duration(minutes: 15));
+          expect(needsRetry, isNull);
+
+          async.elapse(const Duration(minutes: 5));
+          expect(needsRetry, isFalse);
+        });
       });
     });
   });
