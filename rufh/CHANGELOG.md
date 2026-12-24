@@ -8,11 +8,11 @@ client, release pipeline, and documentation. For history of the retired Immich `
 
 ## Unreleased (next release: rufh-v4)
 
-*Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v3`. The pre-release
-`rufh-rc5` has Android build `4000200`. No new Android permissions.*
+*Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v3`. The
+pre-releases are `rufh-rc5` (Android build `4000200`) and `rufh-rc6` (`4000201`). No new Android permissions.*
 
 ### Added
-- **Choose how long a background backup keeps trying (not in `rufh-rc5`):** The backup options have a new slider, **Keep
+- **Choose how long a background backup keeps trying (new in `rufh-rc6`):** The backup options have a new slider, **Keep
   trying on a slow connection**: 2 (the default), 5, 10 or 20 minutes. It is for Android and resumable uploads only.
 
 ### Changed
@@ -32,7 +32,7 @@ client, release pipeline, and documentation. For history of the retired Immich `
   means.
 
 ### Fixed
-- **Background backup notification staying on (not in `rufh-rc5`):** On a very slow or broken connection, a background
+- **Background backup notification staying on (new in `rufh-rc6`):** On a very slow or broken connection, a background
   backup could keep running, with its notification, for up to 20 minutes, even with the app open. It now ends after 2
   minutes (adjustable) in which no file finishes and less than 4 MB is sent, and tries again later from where it
   stopped. Opening the app stops it straight away instead of waiting for the server to answer. Standard uploads keep the

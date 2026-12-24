@@ -4,8 +4,8 @@
 It is not affiliated with, endorsed by, or supported by the Immich project.
 
 > **This is a pre-release of `rufh-v4`, for testing.** The stable version is still
-> [`rufh-v3`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v3). It installs over `rufh-v3` and keeps
-> your sign-in and settings. To go back to `rufh-v3` you have to uninstall first and sign in again.
+> [`rufh-v3`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v3). It installs over `rufh-v3` or
+> `rufh-rc5` and keeps your sign-in and settings. To go back to `rufh-v3` you have to uninstall first and sign in again.
 
 **Which file do I need?** Most phones need `{{BASE}}-arm64-v8a.apk`. If you are not sure, take
 `{{BASE}}-universal.apk`: it is bigger, but it works on every supported Android phone.
@@ -14,6 +14,16 @@ It is not affiliated with, endorsed by, or supported by the Immich project.
 
 <details>
 <summary><b>What's new since rufh-v3</b></summary>
+
+New in `rufh-rc6`:
+
+- **Background backups no longer hang on a very slow connection.** A background backup could keep running, with its
+  notification, for up to 20 minutes while almost nothing got through. It now ends after 2 minutes like that and tries
+  again later from where it stopped. Opening the app stops it straight away, even if the server cannot be reached.
+- **You can choose how long it keeps trying.** The backup options have a new slider, **Keep trying on a slow connection**,
+  with 2, 5, 10 or 20 minutes. It is for resumable uploads only.
+
+Already in `rufh-rc5`:
 
 - **Security: your local address is only used on your own Wi-Fi.** In `rufh-v3`, Automatic URL switching could try the
   local address on any Wi-Fi and send your login with it. Update if you use that setting. On Android, switching to the
@@ -112,10 +122,15 @@ The release gate ran on this commit ([the run]({{RUN_URL}})): Flutter analyze, t
 tests, workflow hygiene, the signed release builds, and checks of every APK and the AAB (package, version code, signing
 certificate, processor types, native libraries, size, checksum and permissions).
 
-The same app code was also tried on an Android 14 emulator against a stock Immich `v4.0.0` server: updating from `rufh-v3`
-without signing in again, the main screens, a 180 MB video sent in several pieces, uploading after pressing Home and with
-the screen locked, Stop and resume, and a 20-second network cut. This build has not been tried on a physical phone or
-against a `v4.0.1` server yet.
+Test builds were also tried on an Android 14 emulator against a stock Immich `v4.0.0` server. With the changes that are new
+in `rufh-rc6`: opening the app while the server cannot be reached, background backups on slow connections, resuming them
+afterwards, and the new slider. With an earlier build of this version: updating from `rufh-v3` without signing in again,
+the main screens, a 180 MB video sent in several pieces, uploading after pressing Home and with the screen locked, Stop
+and resume, and a 20-second network cut. The local address fix and the damaged upload record fix are covered by automated
+tests only.
+
+`rufh-rc5` has been used on a physical phone with a `v4.0.1` server. The changes that are new in `rufh-rc6` have not been
+tried on a physical phone yet.
 
 </details>
 
