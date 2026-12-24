@@ -6,6 +6,13 @@ This repository keeps official Immich `v4.0.0` `server/` completely unmodified a
 client, release pipeline, and documentation. For history of the retired Immich `v3.4.3` server + app fork, see
 [`AvonWilliams/rufh-for-immich`](https://github.com/AvonWilliams/rufh-for-immich).
 
+## Unreleased (next release: rufh-v4)
+
+### Changed
+- **Smaller downloads:** Releases now have an APK for each processor type (`arm64-v8a`, `armeabi-v7a` and `x86_64`), each
+  less than half the size of the single APK. The `universal` APK that works on every supported phone is still there. All
+  of them have the same build number, so you can switch from one to another.
+
 ## [rufh-v3] — 2026-12-23
 
 *Base: official Immich `v4.0.0` (Android build `4000102`, package ID `io.github.avonwilliams.rufh`). Changes are since

@@ -125,8 +125,9 @@ app's **Use standard uploads** toggle (and automatic fallback) covers such a cha
 Download the Android APK and its `.sha256` sidecar from
 [GitHub Releases](https://github.com/AvonWilliams/immich-rufh-app/releases/latest) into the same folder. Starting with
 `rufh-v2`, each release also attaches an Android App Bundle (`.aab`) for the Play Store; Android users installing by hand
-use the `.apk`. For example, `rufh-v3` ships `rufh-immich-4.0.0-4000102-rufh-v3.apk`; substitute `<apk>` and `<tag>` for
-the release you download.
+use an `.apk`. Starting with `rufh-v4`, there are smaller APKs for each processor type: most phones need `arm64-v8a`, and
+the bigger `universal` one works on every supported phone if you are not sure. Substitute `<apk>` and `<tag>` for the file
+and release you download.
 
 ```sh
 sha256sum -c <apk>.sha256   # expects: <apk>: OK

@@ -30,15 +30,24 @@ resumes where it stopped.
 
 ## What is in this release
 
-- **Android app:** `{{APK}}` (SHA-256 `{{APK_SHA256}}`, also in `{{APK}}.sha256`), built from commit `{{COMMIT}}`.
-  Android users installing by hand use this APK.
-- **Android App Bundle (Play Store):** `{{AAB}}` (SHA-256 `{{AAB_SHA256}}`, also in `{{AAB}}.sha256`), built from
-  commit `{{COMMIT}}`. This `.aab` is the bundle for Google Play, not a file to install directly on a phone.
+**Which file do I need?** Most phones need `arm64-v8a`. If you are not sure, take `universal`: it is bigger, but it works
+on every supported Android phone. They are all the same app, and you can switch between them without losing anything.
+
+| Android app | For | Size | SHA-256 |
+| --- | --- | --- | --- |
+| `{{BASE}}-arm64-v8a.apk` | Nearly all phones from recent years | about 75 MB | `{{ARM64_SHA256}}` |
+| `{{BASE}}-universal.apk` | Not sure? This works on all of them | about 195 MB | `{{UNIVERSAL_SHA256}}` |
+| `{{BASE}}-armeabi-v7a.apk` | Older 32-bit phones | about 67 MB | `{{ARM32_SHA256}}` |
+| `{{BASE}}-x86_64.apk` | Emulators and some Chromebooks | about 80 MB | `{{X86_64_SHA256}}` |
+
+Each file has a matching `.sha256` file. Everything is built from commit `{{COMMIT}}`.
+
+- **Android App Bundle (Play Store):** `{{BASE}}.aab` (SHA-256 `{{AAB_SHA256}}`). This `.aab` is the bundle for Google Play, not a file to install directly on a phone.
 - **Server:** none. This repository does not ship a server image, server patches or database changes.
 
 ## Installing or upgrading
 
-Download the APK from this release and install it on Android. Its package id is `io.github.avonwilliams.rufh`,
+Download one of the APKs from this release and install it on Android. Its package id is `io.github.avonwilliams.rufh`,
 separate from the official Immich app (`app.alextran.immich`) and older RUFH Android builds
 (`app.alextran.immich.rufh`, such as `rufh-v37` and `rufh-v1`). Disable or archive the official Immich app while
 RUFH client for Immich is installed to prevent duplicate backups and OAuth/deep-link conflicts. If you are migrating
@@ -53,24 +62,22 @@ If you track releases with Obtainium, switch your tracked repo URL from `AvonWil
 
 ## Verify the download
 
-Check the SHA-256 checksum on Linux:
+These commands use the `arm64-v8a` APK; put in the name of the file you downloaded. Check the SHA-256 checksum on Linux:
 
 ```sh
-sha256sum -c {{APK}}.sha256
-sha256sum -c {{AAB}}.sha256
+sha256sum -c {{BASE}}-arm64-v8a.apk.sha256
 ```
 
 On macOS:
 
 ```sh
-shasum -a 256 -c {{APK}}.sha256
-shasum -a 256 -c {{AAB}}.sha256
+shasum -a 256 -c {{BASE}}-arm64-v8a.apk.sha256
 ```
 
 Check that the signing certificate is the fork's release key (in the Android SDK build-tools):
 
 ```sh
-apksigner verify --print-certs {{APK}} | grep SHA-256
+apksigner verify --print-certs {{BASE}}-arm64-v8a.apk | grep SHA-256
 ```
 
 The expected certificate SHA-256 fingerprint (the 64 hex digits after any prefix) is
@@ -81,8 +88,7 @@ available for public repositories):
 
 ```sh
 gh release verify {{TAG}} -R AvonWilliams/immich-rufh-app
-gh attestation verify {{APK}} --repo AvonWilliams/immich-rufh-app
-gh attestation verify {{AAB}} --repo AvonWilliams/immich-rufh-app
+gh attestation verify {{BASE}}-arm64-v8a.apk --repo AvonWilliams/immich-rufh-app
 ```
 
 ## How it was tested

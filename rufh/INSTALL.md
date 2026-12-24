@@ -10,7 +10,14 @@ See also: [README](../README.md) · [Upgrading from rufh-v37](UPGRADING-FROM-V37
 
 - **Where to download:** the APK from [GitHub Releases](https://github.com/AvonWilliams/immich-rufh-app/releases).
   Each release also attaches an Android App Bundle (`.aab`) for the Play Store; Android users installing by hand use
-  the `.apk`.
+  an `.apk`.
+- **Which APK:** starting with `rufh-v4`, each release has four. They are the same app with the same build number, so you
+  can switch between them without losing anything.
+  - `arm64-v8a`: nearly all phones from recent years.
+  - `universal`: works on every supported Android phone, but is more than twice the size. Take this one if you are not
+    sure.
+  - `armeabi-v7a`: older 32-bit phones.
+  - `x86_64`: emulators and some Chromebooks.
 - **Requirements:** Android 8.0 or newer (minSdk 26).
 - **Separate package id & avoiding conflicts:** package id `io.github.avonwilliams.rufh` with launcher name
   **RUFH client for Immich**. Because it has its own package id, it does not overwrite the official Immich app
@@ -33,6 +40,8 @@ See also: [README](../README.md) · [Upgrading from rufh-v37](UPGRADING-FROM-V37
 - Add `https://github.com/AvonWilliams/immich-rufh-app` as a GitHub release source (**Releases**).
 - Keep **Include prereleases** off (or filter for `.apk` assets), so the experimental `ios-rufh-*` pre-releases,
   which ship no APK, are not picked up.
+- When a release has several APKs, Obtainium picks the one for your phone by itself, as long as **Attempt to filter APKs
+  by CPU architecture if possible** is on.
 - **Coming from `rufh-v37` in Obtainium?** Update or replace your tracked repo URL from
   `https://github.com/AvonWilliams/rufh-for-immich` (retired) to
   `https://github.com/AvonWilliams/immich-rufh-app` after upgrading your server to stock Immich `v4.0+`.

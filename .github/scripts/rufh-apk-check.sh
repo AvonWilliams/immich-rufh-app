@@ -7,6 +7,7 @@
 #
 # Usage: rufh-apk-check.sh <apk> [expected-version-code] [sha256-file]
 # Run from the repository root. The expected values can be overridden for a deliberate release change.
+# EXPECTED_ABI=<abi> checks an APK built for one processor type; without it the APK must hold all three.
 
 set -euo pipefail
 
@@ -33,8 +34,16 @@ fi
 expected_package=${EXPECTED_PACKAGE:-io.github.avonwilliams.rufh}
 expected_label=${EXPECTED_LABEL:-RUFH client for Immich}
 expected_cert=${EXPECTED_CERT:-4B0475FF85A383E6F5F339E5BB9B5D67480F763D22527FA4531FCE381AADEB82}
-max_bytes=${MAX_BYTES:-209715200} # 200 MiB; the universal APK is about 180 MiB
 expected_abis=(arm64-v8a armeabi-v7a x86_64)
+max_bytes=${MAX_BYTES:-209715200} # 200 MiB; the universal APK is about 187 MiB
+if [[ -n ${EXPECTED_ABI:-} ]]; then
+  if [[ " ${expected_abis[*]} " != *" $EXPECTED_ABI "* ]]; then
+    echo "FAIL: unknown EXPECTED_ABI '$EXPECTED_ABI'" >&2
+    exit 1
+  fi
+  expected_abis=("$EXPECTED_ABI")
+  max_bytes=${MAX_BYTES:-94371840} # 90 MiB; the largest single-ABI APK is about 76 MiB
+fi
 expected_libs=(
   libapp.so
   libflutter.so
@@ -154,6 +163,10 @@ for abi in "${expected_abis[@]}"; do
   done
   grep -q "^lib/$abi/libcronet\..*\.so$" <<<"$entries" || fail "missing lib/$abi/libcronet.*.so"
 done
+
+while read -r abi; do
+  [[ " ${expected_abis[*]} " == *" $abi "* ]] || fail "unexpected ABI '$abi' in the APK"
+done < <(sed -n 's|^lib/\([^/]*\)/.*|\1|p' <<<"$entries" | sort -u)
 
 size=$(stat -c %s "$apk")
 [[ $size -le $max_bytes ]] || fail "APK is $size bytes, over the $max_bytes-byte ceiling"
