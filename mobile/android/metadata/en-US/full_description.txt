@@ -1,4 +1,4 @@
-RUFH client for Immich is an unofficial third-party client for self-hosted Immich v4.0+ servers. It is based on the official Immich v4.0.0 mobile app and adds native resumable uploads through the server's /api/uploads endpoints while the server stays stock, unmodified Immich.
+RUFH client for Immich is an unofficial third-party client for self-hosted Immich v4.0+ servers. It is based on the official Immich v4.0.1 mobile app and adds native resumable uploads through the server's /api/uploads endpoints while the server stays stock, unmodified Immich.
 
 Unofficial third-party client — not affiliated with Immich or FUTO. RUFH client for Immich is a community project and is not affiliated with, endorsed by, or supported by the Immich project, its maintainers, or FUTO.
 
@@ -6,7 +6,7 @@ You need your own (or your administrator's) Immich v4.0+ server to use this app.
 
 WHAT IT DOES
 - Native resumable uploads: uses the stock Immich v4.0+ /api/uploads protocol (IETF resumable uploads draft 11).
-- Built for large files and unreliable connections: resumes from the server's confirmed byte offset after network drops, app kills, device reboots or app data/cache clears.
+- Built for large files and unreliable connections: resumes from the server's confirmed byte offset after network drops, app kills, device reboots or clearing the app cache.
 - Cloudflare Tunnel friendly: sends 85 MiB chunks by default (safely under a 100 MiB single-request limit) and automatically shrinks chunk size on HTTP 413 down to a 1 MiB floor.
 - Works with older servers too: falls back to standard single-request /api/assets uploads on Immich v3.x, and includes a "Use standard uploads" toggle in Backup Options.
 - Background backup on Android: foreground and WorkManager background uploads with a persistent progress notification.

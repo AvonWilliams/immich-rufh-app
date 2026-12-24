@@ -1,0 +1,5 @@
+- Based on Immich v4.0.1, with the official app's fixes
+- The backup delay setting now works for background backups on Android
+- No more version warning on the login page when the server's version cannot be read
+- Corrected colours in some images
+- The Stop button in the upload notification now responds reliably

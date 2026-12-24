@@ -104,8 +104,8 @@ is saved immediately and takes effect for the next upload; turn it off to return
 
 - **App kill, relaunch or device reboot:** the app stores a small upload reservation locally and, on the next run,
   asks the server for the confirmed byte offset with `HEAD /api/uploads/:id` and continues from there.
-- **Android cache or app data wipe:** once the app is running again it resumes from the server's confirmed byte
-  offset (`HEAD`) instead of starting over whenever the server still holds the upload.
+- **Clearing the app cache:** the upload carries on from the server's confirmed byte offset (`HEAD`). Clearing the app's
+  **data** (storage) is different: it also removes your sign-in and the saved upload, so the file starts again from byte 0.
 - **Short network drop:** status checks are retried with bounded exponential backoff (2, 4, 8, 15, 20 and 25
   seconds, up to ~74 seconds total on transient `HEAD` drops), then the upload resumes from the server's offset.
 - **Server expiry (`404`):** if the server has forgotten the upload (for example, its expiry cleanup removed it),

@@ -8,8 +8,8 @@ client, release pipeline, and documentation. For history of the retired Immich `
 
 ## Unreleased (next release: rufh-v4)
 
-*Base: official Immich `v4.0.1` (Android build `4000200`, package ID `io.github.avonwilliams.rufh`). Changes are since
-`rufh-v3`.*
+*Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v3`. The pre-release
+`rufh-rc4` has Android build `4000200`. No new Android permissions.*
 
 ### Changed
 - **Based on Immich `v4.0.1`:** Brings in the official app fixes. The **backup delay** setting now reaches Android's
@@ -18,6 +18,14 @@ client, release pipeline, and documentation. For history of the retired Immich `
 - **Smaller downloads:** Releases now have an APK for each processor type (`arm64-v8a`, `armeabi-v7a` and `x86_64`), each
   less than half the size of the single APK. The `universal` APK that works on every supported phone is still there. All
   of them have the same build number, so you can switch from one to another.
+
+### Fixed
+- **Stop button in the upload notification:** Pressing **Stop** could now and then open the app and leave the upload
+  running, because Android ignores a press while the notification is being redrawn. The notification no longer
+  shows a file count or percentage, so it is not redrawn during an upload. It disappears when the upload ends. Progress
+  is still shown in the app.
+- **Documentation:** The install guide and store text said uploads resume after clearing the app's data. They resume after
+  clearing the app's cache; clearing its data starts the upload again.
 
 ## [rufh-v3] — 2026-12-23
 
@@ -65,8 +73,8 @@ client, release pipeline, and documentation. For history of the retired Immich `
 - **Files shared twice:** A file that appears twice in one share is now uploaded once.
 
 ### Removed
-- **Unreachable legacy `rufh-v37` main-database repair hook:** Deleted `main_database_repair.dart`, its call from
-  `DataController`, and its test.
+- **Unreachable legacy `rufh-v37` main-database repair hook:** Deleted the repair code, its call from `DataController`, and
+  its test.
 
 ## [rufh-v2] — 2026-12-20
 

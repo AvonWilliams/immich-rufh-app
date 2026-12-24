@@ -51,9 +51,9 @@ Then follow these rules:
 - Verify stock Immich `v3.4.3` starts cleanly and that the `rufh` database schema and `rufh-partial/` folder are
   removed. Skipping the rollback carries `removeStaleUploads=false` into v4 and strands old partial files.
 
-**Step 4 — Upgrade stock Immich `v3.4.3` to stock Immich `v4.0.0+`.** Follow Immich's official upgrade guide
+**Step 4 — Upgrade stock Immich `v3.4.3` to stock Immich `v4.0.1` or newer.** Follow Immich's official upgrade guide
 (<https://docs.immich.app/install/upgrading>) and the [v4 migration notes](https://immich.app/blog/v4-migration),
-using the official `ghcr.io/immich-app/immich-server:v4.0.0+` image and its matching Redis/Valkey and PostgreSQL
+using the official `ghcr.io/immich-app/immich-server:v4.0.1` image (or a newer `v4` version) and its matching Redis/Valkey and PostgreSQL
 images. Do not keep the old fork image or compose override.
 
 **Step 5 — Install the RUFH client for Immich Android APK.** Download it from

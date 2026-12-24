@@ -161,7 +161,7 @@ upload-mode behaviour and switching back to the official app. Coming from the re
   certificate and SHA-256 before an APK can be attached to a release, and `.github/scripts/rufh-aab-check.sh` checks
   the Play Store `.aab` bundle structure, native libraries, 16 KB ELF alignment, size, SHA-256, and `bundletool`
   merged-manifest checks (package id, version code, `targetSdk >= 36`, non-debuggable, and stripped permissions/foreground service types).
-- **Manual publishing and provenance:** the tag-triggered `rufh-release.yml` workflow builds and signs the APK and AAB,
+- **Manual publishing and provenance:** the tag-triggered `rufh-release.yml` workflow builds and signs the four APKs and the AAB,
   generates SLSA build provenance attestations on public repositories, and creates a draft release that the maintainer
   publishes by hand.
 - **Responsible disclosure:** report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), never in a public
@@ -177,7 +177,7 @@ upload-mode behaviour and switching back to the official app. Coming from the re
 | Point the "app out of date" banner button to RUFH GitHub Releases (so sideloaders without Obtainium get a direct update link) | ✅ | Released in `rufh-v3` |
 | Play-compliant Wi-Fi LAN probe fallback when Android background tasks cannot read the Wi-Fi SSID (zero location permission required) | ✅ | Released in `rufh-v3` |
 | Automatic mid-upload endpoint failover on transport drops and stalls (switches LAN ↔ external URL and resumes the same upload) | ✅ | Released in `rufh-v3` |
-| Keep uploads running after pressing Home or locking the screen on Android, with progress and a **Stop** button in the notification | ✅ | Released in `rufh-v3` |
+| Keep uploads running after pressing Home or locking the screen on Android, with a **Stop** button in the notification | ✅ | Released in `rufh-v3` |
 | Use less memory during uploads and keep file hashing off the thread that draws the screen | ✅ | Released in `rufh-v3` |
 | Google Play Store closed testing & public listing (`io.github.avonwilliams.rufh`) | N/A | Planned (not submitted yet) |
 | Physical iPhone testing & signed iOS distribution (TestFlight / AltStore) | ❌ | Future (needs physical iPhone testing) |

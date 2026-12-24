@@ -1,37 +1,39 @@
 <!-- The notes of the next release. The release workflow fills in the values in double braces. -->
 
 **RUFH client for Immich `{{TAG}}`: the unofficial mobile app for stock Immich v4 servers.**
+It is not affiliated with, endorsed by, or supported by the Immich project.
 
-This is an unofficial app, not affiliated with, endorsed by, or supported by the Immich project. It is based on
-the official Immich `v4.0.1` mobile app and speaks the stock server's native `/api/uploads` resumable upload
-protocol. The server stays stock official Immich `v4.0+`.
+> **This is a pre-release of `rufh-v4`, for testing.** The stable version is still
+> [`rufh-v3`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v3). It installs over `rufh-v3` and keeps
+> your sign-in and settings. To go back to `rufh-v3` you have to uninstall first and sign in again.
 
-## What is new since `rufh-v2`
+**Which file do I need?** Most phones need `{{BASE}}-arm64-v8a.apk`. If you are not sure, take
+`{{BASE}}-universal.apk`: it is bigger, but it works on every supported Android phone.
 
-- **Uploads keep going in the background (Android).** Press Home or lock the screen and the upload carries on, with
-  progress and a **Stop** button in the notification. Stopped uploads resume where they left off.
-- **Uploads survive a change of network.** With Automatic URL switching on, an upload that loses its connection
-  switches to a server address that works and carries on with the same file.
-- **Lighter on the phone.** Uploads use much less memory, and checking files no longer runs on the thread that draws
-  the screen. The timeline also groups photos by date faster.
-- **Automatic URL switching without location permission.** You can skip the Android location prompt; the app then tries
-  your local address whenever you are on Wi-Fi.
-- **Upload mode** settings are now in both **Settings → Backup** and **Backup → options**.
-- **Fixed:** old progress or **Error occurred** left on a thumbnail after closing the upload sheet, and a file that
-  appears twice in one share being uploaded twice.
+*Click or tap a heading below to expand it.*
+
+<details>
+<summary><b>What's new since rufh-v3</b></summary>
+
+- **Based on Immich `v4.0.1`.** This brings in the official app's fixes. The **backup delay** setting now reaches Android's
+  background worker, the login page no longer shows a version warning when it cannot read the server's version, and
+  colours in some images are corrected.
+- **Smaller downloads.** There is now an APK for each processor type, less than half the size of the single APK. The
+  `universal` APK that works on every supported phone is still there. All of them have the same build number, so you can
+  switch from one to another.
+- **Stop button in the upload notification.** Pressing it could now and then do nothing or open the app instead, because
+  the notification kept being redrawn to update its numbers. It now stays the same for the whole upload and disappears
+  when the upload ends. Open the app to see the progress.
 
 There are no new Android permissions. The full list is in the
 [changelog](https://github.com/AvonWilliams/immich-rufh-app/blob/{{TAG}}/rufh/CHANGELOG.md).
 
-**Good to know:** if you set the app's battery use to **Restricted**, Android does not allow background uploads, so a
-backup stops when you leave the app and resumes later. Android 15 and newer also limit this kind of background work to
-six hours in any 24. When the limit is reached, the upload stops; opening the app resets the limit, and the next upload
-resumes where it stopped.
+</details>
 
-## What is in this release
+<details>
+<summary><b>All downloads, sizes and checksums</b></summary>
 
-**Which file do I need?** Most phones need `arm64-v8a`. If you are not sure, take `universal`: it is bigger, but it works
-on every supported Android phone. They are all the same app, and you can switch between them without losing anything.
+They are all the same app, and you can switch between them without losing anything.
 
 | Android app | For | Size | SHA-256 |
 | --- | --- | --- | --- |
@@ -45,7 +47,10 @@ Each file has a matching `.sha256` file. Everything is built from commit `{{COMM
 - **Android App Bundle (Play Store):** `{{BASE}}.aab` (SHA-256 `{{AAB_SHA256}}`). This `.aab` is the bundle for Google Play, not a file to install directly on a phone.
 - **Server:** none. This repository does not ship a server image, server patches or database changes.
 
-## Installing or upgrading
+</details>
+
+<details>
+<summary><b>Installing or upgrading</b></summary>
 
 Download one of the APKs from this release and install it on Android. Its package id is `io.github.avonwilliams.rufh`,
 separate from the official Immich app (`app.alextran.immich`) and older RUFH Android builds
@@ -60,7 +65,10 @@ If you are coming from the retired RUFH v37 server fork (Immich `v3.4.3`), follo
 If you track releases with Obtainium, switch your tracked repo URL from `AvonWilliams/rufh-for-immich` to
 `AvonWilliams/immich-rufh-app` (with prereleases off). Never run the old revert script against an Immich v4 database.
 
-## Verify the download
+</details>
+
+<details>
+<summary><b>Verify your download</b></summary>
 
 These commands use the `arm64-v8a` APK; put in the name of the file you downloaded. Check the SHA-256 checksum on Linux:
 
@@ -91,21 +99,38 @@ gh release verify {{TAG}} -R AvonWilliams/immich-rufh-app
 gh attestation verify {{BASE}}-arm64-v8a.apk --repo AvonWilliams/immich-rufh-app
 ```
 
-## How it was tested
+</details>
 
-The release gate ran on this commit ([the run]({{RUN_URL}})): Flutter analyze, the Dart format check, the mobile
-unit tests, workflow hygiene, the signed release APK and AAB builds, `.github/scripts/rufh-apk-check.sh` (package,
-version code, launcher label, signing certificate, non-debuggable, ABIs, native libraries, size and checksum) and
-`.github/scripts/rufh-aab-check.sh` (bundle structure, native libraries, 16 KB ELF alignment, size, checksum, and
-`bundletool` merged-manifest verification of package, version code, target SDK, non-debuggable, and stripped
-permissions/foreground service types).
-A test build with the same app changes was also tried by hand on an Android 14 emulator: background uploads, Stop and
-resume, a network cut, and a 180 MB video sent in three chunks. The pre-release `rufh-rc3`, which has the same app code,
-was tried on a physical Android phone: a large upload with the screen locked, and a switch between Wi-Fi and mobile
-data during an upload.
-The server is stock Immich `v4.0.1`; it is not rebuilt or modified here.
+<details>
+<summary><b>How this release was tested</b></summary>
 
-## Privacy and reporting
+The release gate ran on this commit ([the run]({{RUN_URL}})): Flutter analyze, the Dart format check, the mobile unit
+tests, workflow hygiene, the signed release builds, and checks of every APK and the AAB (package, version code, signing
+certificate, processor types, native libraries, size, checksum and permissions).
+
+The same app code was also tried on an Android 14 emulator against a stock Immich `v4.0.0` server: updating from `rufh-v3`
+without signing in again, the main screens, a 180 MB video sent in several pieces, uploading after pressing Home and with
+the screen locked, Stop and resume, and a 20-second network cut. This build has not been tried on a physical phone or
+against a `v4.0.1` server yet.
+
+</details>
+
+<details>
+<summary><b>Limits on background uploads</b></summary>
+
+If you set the app's battery use to **Restricted**, Android does not allow background uploads, so a backup stops when you
+leave the app and resumes later. Android 15 and newer also limit this kind of background work to six hours in any 24.
+When the limit is reached, the upload stops; opening the app resets the limit, and the next upload resumes where it
+stopped.
+
+As in the official Immich app, the Wi-Fi setting is checked when a backup starts. If Wi-Fi drops while the app is open or
+during a scheduled backup, that backup can carry on over mobile data. If you pressed Home during a backup, items that need
+Wi-Fi stop and wait.
+
+</details>
+
+<details>
+<summary><b>Privacy, security and help</b></summary>
 
 The app has no analytics or telemetry and does not send data anywhere except the Immich server you configure.
 Report security problems privately as described in
@@ -114,3 +139,5 @@ Immich server bugs in this repository; use [immich-app/immich](https://github.co
 
 Help: the [Discord server](https://discord.gg/Wk5yu89vD2), or
 [an issue](https://github.com/AvonWilliams/immich-rufh-app/issues).
+
+</details>
