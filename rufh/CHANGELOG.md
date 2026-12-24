@@ -2,13 +2,19 @@
 
 All notable changes to **RUFH client for Immich** (`AvonWilliams/immich-rufh-app`) are documented here.
 
-This repository keeps official Immich `v4.0.0` `server/` completely unmodified and tracks changes to the mobile
+This repository keeps official Immich `v4.0.1` `server/` completely unmodified and tracks changes to the mobile
 client, release pipeline, and documentation. For history of the retired Immich `v3.4.3` server + app fork, see
 [`AvonWilliams/rufh-for-immich`](https://github.com/AvonWilliams/rufh-for-immich).
 
 ## Unreleased (next release: rufh-v4)
 
+*Base: official Immich `v4.0.1` (Android build `4000200`, package ID `io.github.avonwilliams.rufh`). Changes are since
+`rufh-v3`.*
+
 ### Changed
+- **Based on Immich `v4.0.1`:** Brings in the official app fixes. The **backup delay** setting now reaches Android's
+  background worker, the login page no longer shows a version warning when the server's version cannot be read, and
+  native image colour handling is corrected.
 - **Smaller downloads:** Releases now have an APK for each processor type (`arm64-v8a`, `armeabi-v7a` and `x86_64`), each
   less than half the size of the single APK. The `universal` APK that works on every supported phone is still there. All
   of them have the same build number, so you can switch from one to another.

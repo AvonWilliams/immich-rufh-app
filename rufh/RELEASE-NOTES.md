@@ -3,7 +3,7 @@
 **RUFH client for Immich `{{TAG}}`: the unofficial mobile app for stock Immich v4 servers.**
 
 This is an unofficial app, not affiliated with, endorsed by, or supported by the Immich project. It is based on
-the official Immich `v4.0.0` mobile app and speaks the stock server's native `/api/uploads` resumable upload
+the official Immich `v4.0.1` mobile app and speaks the stock server's native `/api/uploads` resumable upload
 protocol. The server stays stock official Immich `v4.0+`.
 
 ## What is new since `rufh-v2`
@@ -103,7 +103,7 @@ A test build with the same app changes was also tried by hand on an Android 14 e
 resume, a network cut, and a 180 MB video sent in three chunks. The pre-release `rufh-rc3`, which has the same app code,
 was tried on a physical Android phone: a large upload with the screen locked, and a switch between Wi-Fi and mobile
 data during an upload.
-The server is stock Immich `v4.0.0`; it is not rebuilt or modified here.
+The server is stock Immich `v4.0.1`; it is not rebuilt or modified here.
 
 ## Privacy and reporting
 

@@ -77,10 +77,10 @@ jobs:
           bash -n .github/scripts/rufh-*.sh
           shellcheck -S warning .github/scripts/rufh-*.sh
 
-      # The server stays stock Immich v4.0.0: this fork only changes the mobile app.
-      - name: Check that server/ is untouched compared to v4.0.0
+      # The server stays stock Immich v4.0.1: this fork only changes the mobile app.
+      - name: Check that server/ is untouched compared to v4.0.1
         run: |
-          base=v4.0.0
+          base=v4.0.1
           if ! git rev-parse -q --verify "refs/tags/$base^{commit}" >/dev/null; then
             git fetch --no-tags --depth=1 https://github.com/immich-app/immich.git "refs/tags/$base:refs/tags/$base"
           fi

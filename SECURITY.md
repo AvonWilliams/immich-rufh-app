@@ -2,7 +2,7 @@
 
 ## What this repository covers
 
-RUFH client for Immich is the unofficial **mobile app** fork in this repository: the official Immich `v4.0.0`
+RUFH client for Immich is the unofficial **mobile app** fork in this repository: the official Immich `v4.0.1`
 mobile app adapted to use a stock Immich `v4.0+` server's native `/api/uploads` resumable upload
 endpoints.
 
@@ -15,7 +15,7 @@ project, not here:
 - Immich issues: <https://github.com/immich-app/immich/issues>
 
 If you are not sure whether a problem is in RUFH client for Immich or in stock Immich, report it here
-and mention whether it also happens in the official Immich `v4.0.0` app.
+and mention whether it also happens in the official Immich `v4.0.1` app.
 
 ## Reporting a vulnerability in RUFH client for Immich
 
@@ -32,7 +32,7 @@ Useful details to include:
 - The RUFH client for Immich release tag or APK/AAB/iOS file you tested, and the platform (Android or iOS).
 - The Immich server version and setup (for example, whether a reverse proxy sits in front of it).
 - The steps that reproduce the problem, what an attacker could do, and whether the official Immich
-  `v4.0.0` app has the same behaviour.
+  `v4.0.1` app has the same behaviour.
 - Any relevant logs or crash details, with tokens, passwords, server addresses and personal data
   removed.
 
