@@ -11,6 +11,7 @@ abstract class BackupConfig with _$BackupConfig {
     @Default(false) bool useCellularForPhotos,
     @Default(false) bool requireCharging,
     @Default(30) int triggerDelay,
+    @Default(120) int slowUploadTimeout,
     @Default(false) bool syncAlbums,
   }) = _BackupConfig;
 }

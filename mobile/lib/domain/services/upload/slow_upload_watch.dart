@@ -1,11 +1,11 @@
 import 'dart:async';
 
 class SlowUploadWatch {
-  SlowUploadWatch({required this.onSlow});
+  SlowUploadWatch({required this.window, required this.onSlow});
 
-  static const Duration window = Duration(minutes: 2);
-  static const int minBytesPerWindow = 4 * 1024 * 1024;
+  static const int _minBytesPerMinute = 2 * 1024 * 1024;
 
+  final Duration window;
   final void Function() onSlow;
   Timer? _timer;
   String? _currentId;
@@ -25,7 +25,7 @@ class SlowUploadWatch {
     }
     _currentId = id;
     _currentBytes = bytes;
-    if (_bytesInWindow >= minBytesPerWindow) {
+    if (_bytesInWindow >= _minBytesPerMinute * window.inMinutes) {
       restart();
     }
   }

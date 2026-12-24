@@ -6,12 +6,14 @@ import 'package:immich_mobile/domain/models/album/local_album.model.dart';
 import 'package:immich_mobile/domain/models/config/app_config.dart';
 import 'package:immich_mobile/domain/models/settings_key.dart';
 import 'package:immich_mobile/domain/services/sync_linked_album.service.dart';
+import 'package:immich_mobile/domain/services/upload/rufh_upload_router.dart';
 import 'package:immich_mobile/extensions/build_context_extensions.dart';
 import 'package:immich_mobile/extensions/platform_extensions.dart';
 import 'package:immich_mobile/generated/translations.g.dart';
 import 'package:immich_mobile/pages/backup/upload_mode_section.dart';
 import 'package:immich_mobile/providers/background_sync.provider.dart';
 import 'package:immich_mobile/providers/backup/backup_album.provider.dart';
+import 'package:immich_mobile/providers/backup/upload_mode.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/platform.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/settings.provider.dart';
 import 'package:immich_mobile/providers/user.provider.dart';
@@ -34,6 +36,7 @@ class BackupSettings extends StatelessWidget {
           SettingGroupTitle(title: context.t.background_options, icon: Icons.charging_station_rounded),
           const _BackupOnlyWhenChargingButton(),
           const _BackupDelaySlider(),
+          const _SlowConnectionSlider(),
         ],
         const Divider(),
         SettingGroupTitle(title: context.t.backup_albums_sync, icon: Icons.sync),
@@ -286,6 +289,59 @@ class _BackupDelaySlider extends ConsumerWidget {
           min: 0.0,
           divisions: 3,
           label: formatBackupDelaySliderValue(context, currentValue),
+        ),
+      ],
+    );
+  }
+}
+
+class _SlowConnectionSlider extends ConsumerWidget {
+  const _SlowConnectionSlider();
+
+  static const List<int> _minutes = [2, 5, 10, 20];
+
+  static int _timeoutToSliderValue(int seconds) {
+    final index = _minutes.indexWhere((minutes) => seconds <= minutes * 60);
+    return index == -1 ? _minutes.length - 1 : index;
+  }
+
+  static String _formatSliderValue(BuildContext context, int v) =>
+      context.t.setting_notifications_notify_minutes(count: _minutes[v]);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(uploadModeProvider) != RufhUploadMode.resumableV4) {
+      return const SizedBox.shrink();
+    }
+    final timeout = ref.watch(appConfigProvider.select((c) => c.backup.slowUploadTimeout));
+    final currentValue = _timeoutToSliderValue(timeout);
+    final subtitleStyle = context.textTheme.bodyMedium;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 24.0, top: 8.0, right: 24.0),
+          child: Text(
+            context.t.backup_slow_connection_timeout(duration: _formatSliderValue(context, currentValue)),
+            style: context.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          child: Text(
+            context.t.backup_slow_connection_timeout_description,
+            style: subtitleStyle?.copyWith(color: subtitleStyle.color?.withAlpha(215)),
+          ),
+        ),
+        Slider(
+          value: currentValue.toDouble(),
+          onChanged: (double v) async {
+            await ref.read(settingsProvider).write(SettingsKey.backupSlowUploadTimeout, _minutes[v.toInt()] * 60);
+          },
+          max: (_minutes.length - 1).toDouble(),
+          min: 0.0,
+          divisions: _minutes.length - 1,
+          label: _formatSliderValue(context, currentValue),
         ),
       ],
     );

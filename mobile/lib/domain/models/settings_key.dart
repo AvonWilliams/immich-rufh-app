@@ -42,6 +42,7 @@ enum SettingsKey<T> {
   backupUseCellularForPhotos<bool>(),
   backupRequireCharging<bool>(),
   backupTriggerDelay<int>(),
+  backupSlowUploadTimeout<int>(),
   backupSyncAlbums<bool>(),
 
   // Timeline

@@ -310,6 +310,33 @@ void main() {
         });
       });
 
+      group('with 10 minutes chosen in the settings', () {
+        setUp(() => SettingsRepository.instance.write(SettingsKey.backupSlowUploadTimeout, 600));
+        tearDown(() => SettingsRepository.instance.clear([SettingsKey.backupSlowUploadTimeout]));
+
+        test('keeps trying for 10 minutes when the upload only trickles', () {
+          fakeAsync((async) {
+            run(async, (callbacks, token) => uploadAt(16 * kilobyte, callbacks, token));
+
+            async.elapse(const Duration(seconds: 599));
+            expect(needsRetry, isNull);
+
+            async.elapse(const Duration(seconds: 2));
+            expect(needsRetry, isTrue);
+          });
+        });
+
+        test('keeps a large upload going at a normal speed', () {
+          fakeAsync((async) {
+            run(async, (callbacks, token) => uploadAt(100 * kilobyte, callbacks, token));
+
+            async.elapse(const Duration(minutes: 15));
+
+            expect(needsRetry, isNull);
+          });
+        });
+      });
+
       test('leaves standard uploads alone, they cannot be resumed', () {
         fakeAsync((async) {
           router.mode = RufhUploadMode.serverLegacy;

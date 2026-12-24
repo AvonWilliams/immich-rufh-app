@@ -11,6 +11,10 @@ client, release pipeline, and documentation. For history of the retired Immich `
 *Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v3`. The pre-release
 `rufh-rc5` has Android build `4000200`. No new Android permissions.*
 
+### Added
+- **Choose how long a background backup keeps trying (not in `rufh-rc5`):** The backup options have a new slider, **Keep
+  trying on a slow connection**: 2 (the default), 5, 10 or 20 minutes. It is for Android and resumable uploads only.
+
 ### Changed
 - **Based on Immich `v4.0.1`:** Brings in the official app fixes. The **backup delay** setting now reaches Android's
   background worker, the login page no longer shows a version warning when the server's version cannot be read, and
@@ -29,10 +33,10 @@ client, release pipeline, and documentation. For history of the retired Immich `
 
 ### Fixed
 - **Background backup notification staying on (not in `rufh-rc5`):** On a very slow or broken connection, a background
-  backup could keep running, with its notification, for up to 20 minutes, even with the app open. It now ends after
-  2 minutes in which no file finishes and less than 4 MB is sent, and tries again later from where it stopped. Opening the
-  app stops it straight away instead of waiting for the server to answer. Standard uploads keep the 20 minutes, because
-  they cannot be resumed.
+  backup could keep running, with its notification, for up to 20 minutes, even with the app open. It now ends after 2
+  minutes (adjustable) in which no file finishes and less than 4 MB is sent, and tries again later from where it
+  stopped. Opening the app stops it straight away instead of waiting for the server to answer. Standard uploads keep the
+  20 minutes, because they cannot be resumed.
 - **Broken upload database:** If the app cannot read its own record of unfinished uploads, it now uses standard uploads
   instead of stopping the whole backup.
 - **Stop button in the upload notification:** Pressing **Stop** could now and then open the app and leave the upload

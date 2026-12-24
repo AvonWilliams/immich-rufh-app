@@ -320,6 +320,7 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
       final canResumeUploads = _ref?.read(rufhUploadRouterProvider).mode == RufhUploadMode.resumableV4;
       final slowWatch = canResumeUploads
           ? SlowUploadWatch(
+              window: Duration(seconds: SettingsRepository.instance.appConfig.backup.slowUploadTimeout),
               onSlow: () {
                 if (_cancellationToken.isCompleted) {
                   return;

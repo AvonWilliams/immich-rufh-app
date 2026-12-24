@@ -702,6 +702,8 @@
   "backup_info_card_assets": "assets",
   "backup_options": "Backup Options",
   "backup_settings_subtitle": "Manage upload settings",
+  "backup_slow_connection_timeout": "Keep trying on a slow connection: {duration}",
+  "backup_slow_connection_timeout_description": "When a background backup gets almost nothing through for this long, it stops and continues later",
   "backward": "Backward",
   "battery_optimization_backup_reliability": "Disabling battery optimizations can improve the reliability of background backup",
   "biometric_auth_enabled": "Biometric authentication enabled",
