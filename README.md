@@ -178,7 +178,7 @@ upload-mode behaviour and switching back to the official app. Coming from the re
 | Automatic mid-upload endpoint failover on transport drops and stalls (switches LAN ↔ external URL and resumes the same upload) | ✅ | Released in `rufh-v3` |
 | Keep uploads running after pressing Home or locking the screen on Android, with progress and a **Stop** button in the notification | ✅ | Released in `rufh-v3` |
 | Use less memory during uploads and keep file hashing off the thread that draws the screen | ✅ | Released in `rufh-v3` |
-| Google Play Store closed testing & public listing (`io.github.avonwilliams.rufh`) | N/A | In progress (Play Console closed testing) |
+| Google Play Store closed testing & public listing (`io.github.avonwilliams.rufh`) | N/A | Planned (not submitted yet) |
 | Physical iPhone testing & signed iOS distribution (TestFlight / AltStore) | ❌ | Future (needs physical iPhone testing) |
 | iOS background resumable uploads (currently foreground resumable; background uses `/api/assets`) | ❌ | Future |
 | Retire this temporary bridge once the official Immich mobile app supports `/api/uploads` | N/A | Future (when official Immich mobile ships `/api/uploads`) |
