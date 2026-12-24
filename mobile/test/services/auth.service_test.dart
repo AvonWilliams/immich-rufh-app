@@ -103,7 +103,6 @@ void main() {
   group('setOpenApiServiceEndpoint', () {
     setUp(() {
       when(() => networkService.getWifiName()).thenAnswer((_) async => 'TestWifi');
-      when(() => networkService.isOnWifi()).thenAnswer((_) async => false);
     });
 
     test('Should return null if auto endpoint switching is disabled', () async {
@@ -242,64 +241,23 @@ void main() {
       verify(() => apiService.resolveAndSetEndpoint('https://external.endpoint')).called(1);
     });
 
-    test('Should probe local endpoint on Wi-Fi when SSID is unavailable', () async {
-      when(() => networkService.getWifiName()).thenAnswer((_) async => null);
-      when(() => networkService.isOnWifi()).thenAnswer((_) async => true);
-      when(() => authRepository.getEndpointSwitchingFeature()).thenReturn(true);
-      when(() => authRepository.getPreferredWifiName()).thenReturn('HomeWifi');
-      when(() => authRepository.getLocalEndpoint()).thenReturn('https://local.endpoint');
-      when(
-        () => apiService.resolveAndSetEndpoint('https://local.endpoint'),
-      ).thenAnswer((_) async => 'https://local.endpoint/api');
+    for (final savedWifiName in ['HomeWifi', null]) {
+      test('Should never try the local endpoint when the Wi-Fi name is unknown and $savedWifiName is saved', () async {
+        when(() => networkService.getWifiName()).thenAnswer((_) async => null);
+        when(() => authRepository.getEndpointSwitchingFeature()).thenReturn(true);
+        when(() => authRepository.getPreferredWifiName()).thenReturn(savedWifiName);
+        when(() => authRepository.getLocalEndpoint()).thenReturn('http://local.endpoint');
+        when(
+          () => authRepository.getExternalEndpointList(),
+        ).thenReturn([const AuxilaryEndpoint(url: 'https://external.endpoint', status: AuxCheckStatus.valid)]);
+        when(() => apiService.resolveAndSetEndpoint(any())).thenAnswer((_) async => 'https://external.endpoint/api');
 
-      final result = await sut.setOpenApiServiceEndpoint();
+        final result = await sut.setOpenApiServiceEndpoint();
 
-      expect(result, 'https://local.endpoint');
-      verify(() => networkService.isOnWifi()).called(1);
-      verify(() => apiService.resolveAndSetEndpoint('https://local.endpoint')).called(1);
-      verifyNever(() => authRepository.getExternalEndpointList());
-    });
-
-    test('Should fall back to external endpoint on Wi-Fi when local probe fails and SSID is unavailable', () async {
-      when(() => networkService.getWifiName()).thenAnswer((_) async => null);
-      when(() => networkService.isOnWifi()).thenAnswer((_) async => true);
-      when(() => authRepository.getEndpointSwitchingFeature()).thenReturn(true);
-      when(() => authRepository.getPreferredWifiName()).thenReturn('HomeWifi');
-      when(() => authRepository.getLocalEndpoint()).thenReturn('https://local.endpoint');
-      when(() => apiService.resolveAndSetEndpoint('https://local.endpoint')).thenThrow(ApiException(503, 'Offline'));
-      when(
-        () => authRepository.getExternalEndpointList(),
-      ).thenReturn([const AuxilaryEndpoint(url: 'https://external.endpoint', status: AuxCheckStatus.valid)]);
-      when(
-        () => apiService.resolveAndSetEndpoint('https://external.endpoint'),
-      ).thenAnswer((_) async => 'https://external.endpoint/api');
-
-      final result = await sut.setOpenApiServiceEndpoint();
-
-      expect(result, 'https://external.endpoint/api');
-      verify(() => apiService.resolveAndSetEndpoint('https://local.endpoint')).called(1);
-      verify(() => apiService.resolveAndSetEndpoint('https://external.endpoint')).called(1);
-    });
-
-    test('Should skip local probe on cellular when SSID is unavailable', () async {
-      when(() => networkService.getWifiName()).thenAnswer((_) async => null);
-      when(() => networkService.isOnWifi()).thenAnswer((_) async => false);
-      when(() => authRepository.getEndpointSwitchingFeature()).thenReturn(true);
-      when(() => authRepository.getPreferredWifiName()).thenReturn(null);
-      when(
-        () => authRepository.getExternalEndpointList(),
-      ).thenReturn([const AuxilaryEndpoint(url: 'https://external.endpoint', status: AuxCheckStatus.valid)]);
-      when(
-        () => apiService.resolveAndSetEndpoint('https://external.endpoint'),
-      ).thenAnswer((_) async => 'https://external.endpoint/api');
-
-      final result = await sut.setOpenApiServiceEndpoint();
-
-      expect(result, 'https://external.endpoint/api');
-      verify(() => networkService.isOnWifi()).called(1);
-      verifyNever(() => authRepository.getLocalEndpoint());
-      verify(() => apiService.resolveAndSetEndpoint('https://external.endpoint')).called(1);
-    });
+        expect(result, 'https://external.endpoint/api');
+        expect(verify(() => apiService.resolveAndSetEndpoint(captureAny())).captured, ['https://external.endpoint']);
+      });
+    }
   });
 
   group('logout', () {

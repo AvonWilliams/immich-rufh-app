@@ -9,7 +9,7 @@ client, release pipeline, and documentation. For history of the retired Immich `
 ## Unreleased (next release: rufh-v4)
 
 *Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v3`. The pre-release
-`rufh-rc4` has Android build `4000200`. No new Android permissions.*
+`rufh-rc5` has Android build `4000200`. No new Android permissions.*
 
 ### Changed
 - **Based on Immich `v4.0.1`:** Brings in the official app fixes. The **backup delay** setting now reaches Android's
@@ -19,7 +19,16 @@ client, release pipeline, and documentation. For history of the retired Immich `
   less than half the size of the single APK. The `universal` APK that works on every supported phone is still there. All
   of them have the same build number, so you can switch from one to another.
 
+### Security
+- **Local address only on your own Wi-Fi:** In `rufh-v3`, Automatic URL switching tried the saved local address on any
+  Wi-Fi when Android hid the Wi-Fi name, which it always does in the background. That sent your login to whatever
+  answered at that address, readable by others if the address starts with `http://`. The app now uses the local address
+  only when it can see that you are on the saved Wi-Fi, as the official app does. On Android this needs the location
+  permission and the app open; otherwise the app uses your external address.
+
 ### Fixed
+- **Broken upload database:** If the app cannot read its own record of unfinished uploads, it now uses standard uploads
+  instead of stopping the whole backup.
 - **Stop button in the upload notification:** Pressing **Stop** could now and then open the app and leave the upload
   running, because Android ignores a press while the notification is being redrawn. The notification no longer
   shows a file count or percentage, so it is not redrawn during an upload. It disappears when the upload ends. Progress

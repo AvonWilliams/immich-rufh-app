@@ -15,6 +15,10 @@ It is not affiliated with, endorsed by, or supported by the Immich project.
 <details>
 <summary><b>What's new since rufh-v3</b></summary>
 
+- **Security: your local address is only used on your own Wi-Fi.** In `rufh-v3`, Automatic URL switching could try the
+  local address on any Wi-Fi and send your login with it. Update if you use that setting. On Android, switching to the
+  local address now needs the location permission and the app open. Otherwise the app uses your external address.
+- **Backups no longer stop if the app's record of unfinished uploads is damaged.** They use standard uploads instead.
 - **Based on Immich `v4.0.1`.** This brings in the official app's fixes. The **backup delay** setting now reaches Android's
   background worker, the login page no longer shows a version warning when it cannot read the server's version, and
   colours in some images are corrected.
