@@ -31,9 +31,9 @@ class UploadSessionApiImpl(context: Context) : UploadSessionHostApi, ImmichPlugi
     )
   }
 
-  override fun update(notification: UploadSessionNotification) {
+  override fun keepAwake() {
     if (hasSession) {
-      UploadSessionService.update(ctx, notification)
+      UploadSessionService.keepAwake()
     }
   }
 

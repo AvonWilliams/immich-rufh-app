@@ -2,16 +2,9 @@ import 'package:pigeon/pigeon.dart';
 
 class UploadSessionNotification {
   final String title;
-  final String text;
   final String stopLabel;
-  final int progressPercent;
 
-  const UploadSessionNotification({
-    required this.title,
-    required this.text,
-    required this.stopLabel,
-    required this.progressPercent,
-  });
+  const UploadSessionNotification({required this.title, required this.stopLabel});
 }
 
 @ConfigurePigeon(
@@ -28,7 +21,7 @@ abstract class UploadSessionHostApi {
   @async
   bool start(UploadSessionNotification notification);
 
-  void update(UploadSessionNotification notification);
+  void keepAwake();
 
   void stop({required bool runSkippedBackup});
 }

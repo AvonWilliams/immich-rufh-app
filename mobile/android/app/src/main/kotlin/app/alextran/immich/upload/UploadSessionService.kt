@@ -28,7 +28,7 @@ private const val TAG = "UploadSessionService"
 private val WAKE_LOCK_TIMEOUT_MS = TimeUnit.HOURS.toMillis(6)
 
 class UploadSession(
-  var notification: UploadSessionNotification,
+  val notification: UploadSessionNotification,
   private var onStarted: ((Boolean) -> Unit)?,
   val onStopRequested: () -> Unit,
   val onMeteredChanged: (Boolean) -> Unit
@@ -77,11 +77,8 @@ class UploadSessionService : Service() {
       }
     }
 
-    fun update(ctx: Context, notification: UploadSessionNotification) {
-      val current = session ?: return
-      current.notification = notification
-      current.renewWakeLock()
-      notificationManager(ctx).notify(NOTIFICATION_ID, buildNotification(ctx, notification))
+    fun keepAwake() {
+      session?.renewWakeLock()
     }
 
     fun stop(ctx: Context) {
@@ -111,8 +108,6 @@ class UploadSessionService : Service() {
       return NotificationCompat.Builder(ctx, CHANNEL_ID)
         .setSmallIcon(R.drawable.notification_icon)
         .setContentTitle(content.title)
-        .setContentText(content.text)
-        .setProgress(100, content.progressPercent.toInt(), false)
         .setContentIntent(openApp)
         .addAction(0, content.stopLabel, stop)
         .setOnlyAlertOnce(true)

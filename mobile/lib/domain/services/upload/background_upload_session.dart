@@ -16,7 +16,7 @@ class BackgroundUploadSession implements UploadSessionFlutterApi {
     this._now = DateTime.now,
   });
 
-  static const Duration _updateInterval = Duration(seconds: 1);
+  static const Duration _keepAwakeInterval = Duration(hours: 1);
 
   final UploadSessionHostApi _host;
   final ForegroundUploadService _uploads;
@@ -28,18 +28,17 @@ class BackgroundUploadSession implements UploadSessionFlutterApi {
 
   bool _isActive = false;
   int _startCount = 0;
-  late DateTime _lastUpdate;
+  late DateTime _lastKeptAwake;
 
   Future<bool> begin() async {
-    final activity = _uploads.activity.value;
-    if (_isActive || activity == null) {
+    if (_isActive || _uploads.activity.value == null) {
       return _isActive;
     }
     _isActive = true;
-    _lastUpdate = _now();
+    _lastKeptAwake = _now();
     final startNumber = ++_startCount;
     unawaited(_tryNative('lock', _lock.lock));
-    final isStarted = await _start(activity);
+    final isStarted = await _start();
     final hasAppReturned = !_isActive || startNumber != _startCount;
     if (hasAppReturned) {
       return true;
@@ -79,9 +78,14 @@ class BackgroundUploadSession implements UploadSessionFlutterApi {
     }
   }
 
-  Future<bool> _start(UploadActivity activity) async {
+  Future<bool> _start() async {
     try {
-      return await _host.start(_describe(activity));
+      return await _host.start(
+        UploadSessionNotification(
+          title: StaticTranslations.instance.uploading_media,
+          stopLabel: StaticTranslations.instance.stop,
+        ),
+      );
     } catch (error, stackTrace) {
       _logger.warning('Could not start the background upload service', error, stackTrace);
       return false;
@@ -89,17 +93,16 @@ class BackgroundUploadSession implements UploadSessionFlutterApi {
   }
 
   void _onActivityChanged() {
-    final activity = _uploads.activity.value;
-    if (activity == null) {
+    if (_uploads.activity.value == null) {
       unawaited(_finish());
       return;
     }
     final now = _now();
-    if (now.difference(_lastUpdate) < _updateInterval) {
+    if (now.difference(_lastKeptAwake) < _keepAwakeInterval) {
       return;
     }
-    _lastUpdate = now;
-    unawaited(_tryNative('update', () => _host.update(_describe(activity))));
+    _lastKeptAwake = now;
+    unawaited(_tryNative('keepAwake', _host.keepAwake));
   }
 
   Future<void> _finish() async {
@@ -120,15 +123,5 @@ class BackgroundUploadSession implements UploadSessionFlutterApi {
     } catch (error, stackTrace) {
       _logger.warning('Background upload $name failed', error, stackTrace);
     }
-  }
-
-  UploadSessionNotification _describe(UploadActivity activity) {
-    final percent = (activity.progress * 100).floor().clamp(0, 100);
-    return UploadSessionNotification(
-      title: StaticTranslations.instance.uploading_media,
-      text: '${activity.finished} / ${activity.total} · $percent%',
-      stopLabel: StaticTranslations.instance.stop,
-      progressPercent: percent,
-    );
   }
 }

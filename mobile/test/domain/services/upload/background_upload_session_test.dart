@@ -22,7 +22,7 @@ void main() {
 
   setUpAll(() {
     TestWidgetsFlutterBinding.ensureInitialized();
-    registerFallbackValue(UploadSessionNotification(title: '', text: '', stopLabel: '', progressPercent: 0));
+    registerFallbackValue(UploadSessionNotification(title: '', stopLabel: ''));
   });
 
   setUp(() {
@@ -34,7 +34,7 @@ void main() {
     now = DateTime(2026);
     when(() => uploads.activity).thenReturn(activity);
     when(() => host.start(any())).thenAnswer((_) async => true);
-    when(() => host.update(any())).thenAnswer((_) async {});
+    when(() => host.keepAwake()).thenAnswer((_) async {});
     when(() => host.stop(runSkippedBackup: any(named: 'runSkippedBackup'))).thenAnswer((invocation) async {
       events.add('stop:${invocation.namedArguments[#runSkippedBackup]}');
     });
@@ -50,12 +50,10 @@ void main() {
     );
   });
 
-  test('starts a notification that shows how far the uploads are', () async {
+  test('starts a notification with a title and a stop button', () async {
     expect(await sut.begin(), isTrue);
 
     final shown = verify(() => host.start(captureAny())).captured.single as UploadSessionNotification;
-    expect(shown.text, '1 / 4 · 30%');
-    expect(shown.progressPercent, 30);
     expect(shown.title, isNotEmpty);
     expect(shown.stopLabel, isNotEmpty);
     expect(events, isEmpty);
@@ -88,16 +86,18 @@ void main() {
     expect(events, isEmpty);
   });
 
-  test('updates the notification at most once per second', () async {
+  test('keeps the phone awake once an hour while uploads make progress', () async {
     await sut.begin();
 
     activity.value = (total: 4, finished: 1, progress: 0.31);
-    now = now.add(const Duration(milliseconds: 1100));
+    now = now.add(const Duration(minutes: 59));
     activity.value = (total: 4, finished: 1, progress: 0.4);
-    activity.value = (total: 4, finished: 1, progress: 0.41);
+    verifyNever(() => host.keepAwake());
 
-    final shown = verify(() => host.update(captureAny())).captured.cast<UploadSessionNotification>();
-    expect(shown.map((n) => n.progressPercent), [40]);
+    now = now.add(const Duration(minutes: 1));
+    activity.value = (total: 4, finished: 1, progress: 0.41);
+    activity.value = (total: 4, finished: 1, progress: 0.42);
+    verify(() => host.keepAwake()).called(1);
   });
 
   test('hands over to the background worker once every upload is done', () async {
