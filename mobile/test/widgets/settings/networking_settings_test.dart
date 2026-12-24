@@ -62,6 +62,7 @@ void main() {
 
     expect(find.text('Location permission'), findsOneWidget);
     expect(find.text('Grant permission'), findsOneWidget);
+    expect(find.textContaining('will not switch to your local address'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
@@ -71,6 +72,19 @@ void main() {
     verifyNever(() => networkService.openSettings());
     expect(tester.widget<SettingsSwitchListTile>(find.byType(SettingsSwitchListTile)).valueNotifier.value, isTrue);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('iOS location prompt does not mention skipping', (tester) async {
+    when(() => networkService.getLocationWhenInUserPermission()).thenAnswer((_) async => false);
+    when(() => networkService.getLocationAlwaysPermission()).thenAnswer((_) async => true);
+    await pumpNetworkingSettings(tester);
+
+    await tester.tap(find.byType(SettingsSwitchListTile));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Location permission'), findsOneWidget);
+    expect(find.text('Skip'), findsNothing);
+    expect(find.textContaining('will not switch to your local address'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('toggling automatic endpoint switching on iOS still asks for background location', (tester) async {
     when(() => networkService.getLocationWhenInUserPermission()).thenAnswer((_) async => true);

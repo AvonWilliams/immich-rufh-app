@@ -42,7 +42,11 @@ class NetworkingSettings extends HookConsumerWidget {
           builder: (context) {
             return AlertDialog(
               title: Text(context.t.location_permission),
-              content: Text(context.t.location_permission_content),
+              content: Text(
+                CurrentPlatform.isAndroid
+                    ? '${context.t.location_permission_content}\n\n${context.t.location_permission_skip_warning}'
+                    : context.t.location_permission_content,
+              ),
               actions: [
                 if (CurrentPlatform.isAndroid)
                   TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t.skip)),

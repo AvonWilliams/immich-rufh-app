@@ -1368,6 +1368,7 @@
   "location": "Location",
   "location_permission": "Location permission",
   "location_permission_content": "In order to use the auto-switching feature, Immich needs precise location permission so it can read the current Wi-Fi network's name",
+  "location_permission_skip_warning": "If you skip this, the app cannot tell when you are on your own Wi-Fi, so it will not switch to your local address. It uses your external address instead.",
   "location_picker_choose_on_map": "Choose on map",
   "location_picker_latitude_error": "Enter a valid latitude",
   "location_picker_latitude_hint": "Enter your latitude here",

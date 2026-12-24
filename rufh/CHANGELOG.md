@@ -24,7 +24,8 @@ client, release pipeline, and documentation. For history of the retired Immich `
   Wi-Fi when Android hid the Wi-Fi name, which it always does in the background. That sent your login to whatever
   answered at that address, readable by others if the address starts with `http://`. The app now uses the local address
   only when it can see that you are on the saved Wi-Fi, as the official app does. On Android this needs the location
-  permission and the app open; otherwise the app uses your external address.
+  permission and the app open; otherwise the app uses your external address. The location prompt now says what skipping it
+  means.
 
 ### Fixed
 - **Broken upload database:** If the app cannot read its own record of unfinished uploads, it now uses standard uploads
