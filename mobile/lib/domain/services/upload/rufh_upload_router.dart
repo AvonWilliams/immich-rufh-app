@@ -103,7 +103,8 @@ class RufhUploadRouter {
     required StockUpload stock,
   }) async {
     final worker = _worker;
-    if (worker == null || _isStandardUploadForced() || !_isRufh()) {
+    final uploads = _uploads;
+    if (worker == null || uploads == null || _isStandardUploadForced() || !_isRufh()) {
       return stock(null);
     }
     if (info.reacquireFile == null) {
@@ -129,6 +130,12 @@ class RufhUploadRouter {
       if (size != null && !capability.allowsResumableSize(size)) {
         return stock(null);
       }
+    }
+    try {
+      await uploads.getByLocalAssetId(info.reservationKey ?? info.deviceAssetId);
+    } catch (error, stackTrace) {
+      _logger.warning('Could not read resumable reservations, using a standard upload', error, stackTrace);
+      return stock(null);
     }
     final checksum = info.checksum;
     if (checksum == null || checksum.isEmpty) {
@@ -207,7 +214,13 @@ class RufhUploadRouter {
     if (uploads == null) {
       return candidates;
     }
-    final inFlight = await uploads.getInFlightLocalAssetIds();
+    final Set<String> inFlight;
+    try {
+      inFlight = await uploads.getInFlightLocalAssetIds();
+    } catch (error, stackTrace) {
+      _logger.warning('Could not list resumable reservations', error, stackTrace);
+      return candidates;
+    }
     bool hasReservation(LocalAsset asset) =>
         inFlight.contains(asset.localId) || inFlight.contains('${asset.localId}$_motionSuffix');
     return [...candidates.where(hasReservation), ...candidates.where((asset) => !hasReservation(asset))];
@@ -218,8 +231,12 @@ class RufhUploadRouter {
     if (uploads == null) {
       return;
     }
-    await uploads.deleteByLocalAssetId(localId);
-    await uploads.deleteByLocalAssetId('$localId$_motionSuffix');
+    try {
+      await uploads.deleteByLocalAssetId(localId);
+      await uploads.deleteByLocalAssetId('$localId$_motionSuffix');
+    } catch (error, stackTrace) {
+      _logger.warning('Could not delete the resumable reservations of $localId', error, stackTrace);
+    }
   }
 
   Future<void> dropStaleReservations(AssetService assets) async {

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:immich_mobile/data/db/main/database.dart';
+import 'package:immich_mobile/data/db/upload/dao/rufh_upload.dart';
 import 'package:immich_mobile/data/db/upload/database.dart';
 import 'package:immich_mobile/data/db/upload/table/rufh_upload.drift.dart';
 import 'package:immich_mobile/domain/models/asset/base_asset.model.dart';
@@ -28,6 +29,11 @@ import 'package:mocktail/mocktail.dart';
 const _endpoint = 'http://demo.immich.app/api';
 
 class _MockAssetService extends Mock implements AssetService {}
+
+class _BrokenUploadRepository extends Fake implements RufhUploadRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('database disk image is malformed');
+}
 
 LocalAsset _localAsset(String id, {String? remoteId, String checksum = 'AAAA'}) {
   return LocalAsset(
@@ -237,6 +243,31 @@ void main() {
     final c = _localAsset('c');
     final ordered = await router.orderCandidates([a, b, c]);
     expect(ordered.map((asset) => asset.id).toList(), ['b', 'c', 'a']);
+  });
+
+  test('an unusable upload database leaves standard uploads working', () async {
+    final router = RufhUploadRouter(uploads: _BrokenUploadRepository());
+    final assets = [_localAsset('a'), _localAsset('b')];
+
+    expect(await router.orderCandidates(assets), assets);
+    await router.forgetAsset('a');
+    final result = await router.upload(
+      file: file,
+      originalFileName: 'a.jpg',
+      info: RufhUploadInfo(
+        deviceAssetId: 'a',
+        fileCreatedAt: DateTime.utc(2026),
+        fileModifiedAt: DateTime.utc(2026),
+        isFavorite: false,
+        livePhotoVideoId: null,
+        iCloudId: null,
+      ),
+      cancelToken: null,
+      logContext: 'test',
+      stock: (_) async => UploadResult.success(remoteAssetId: 'stock-asset'),
+    );
+
+    expect(result.remoteAssetId, 'stock-asset');
   });
 
   test('forgetAsset removes still and motion reservations', () async {
