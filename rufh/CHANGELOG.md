@@ -9,8 +9,8 @@ client, release pipeline, and documentation. For history of the retired Immich `
 ## Unreleased (next release: rufh-v4)
 
 *Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v3`. The
-pre-releases are `rufh-rc5` (Android build `4000200`), `rufh-rc6` (`4000201`) and `rufh-rc7` (`4000202`). No new
-Android permissions.*
+pre-releases are `rufh-rc5` (Android build `4000200`), `rufh-rc6` (`4000201`), `rufh-rc7` (`4000202`) and `rufh-rc8`
+(`4000203`). No new Android permissions.*
 
 ### Added
 - **Choose how long a background backup keeps trying (new in `rufh-rc6`):** The backup options have a new slider, **Keep
@@ -33,6 +33,11 @@ Android permissions.*
   means.
 
 ### Fixed
+- **File names that broke background backup and downloads (new in `rufh-rc8`):** `rufh-rc7` moved to a newer version of the
+  download library, which refuses names with `: ? * " < > |` or control characters, a dot or space at the end, or a name
+  Windows reserves, such as `con.jpg`. Photos with such names could not be downloaded or shared, and an old download
+  record with such a name stopped every background backup. The app now replaces those characters with `_` in the saved or
+  shared file, and removes a download record it cannot read instead of failing. The photo on the server keeps its name.
 - **Background backups leaking memory (new in `rufh-rc7`):** Each background backup run left its database connections and
   download storage open, keeping a copy of the background engine alive until the app was closed. In testing, every run
   raised the app's reserved memory by about 4 GB (most of it unused) and its real memory by 50–60 MB. A background run

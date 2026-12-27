@@ -4,9 +4,9 @@
 It is not affiliated with, endorsed by, or supported by the Immich project.
 
 > **This is a pre-release of `rufh-v4`, for testing.** The stable version is still
-> [`rufh-v3`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v3). It installs over `rufh-v3`,
-> `rufh-rc5` or `rufh-rc6` and keeps your sign-in and settings. To go back to `rufh-v3` you have to uninstall first and
-> sign in again.
+> [`rufh-v3`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v3). It installs over `rufh-v3`
+> and the earlier pre-releases (`rufh-rc5` to `rufh-rc7`) and keeps your sign-in and settings. To go back to `rufh-v3` you
+> have to uninstall first and sign in again.
 
 **Which file do I need?** Most phones need `{{BASE}}-arm64-v8a.apk`. If you are not sure, take
 `{{BASE}}-universal.apk`: it is bigger, but it works on every supported Android phone.
@@ -16,7 +16,15 @@ It is not affiliated with, endorsed by, or supported by the Immich project.
 <details>
 <summary><b>What's new since rufh-v3</b></summary>
 
-New in `rufh-rc7`:
+New in `rufh-rc8`:
+
+- **Some file names no longer stop background backup.** In `rufh-rc7`, background backup stopped working if you had ever
+  downloaded a photo or video whose name contains one of `: ? * " < > |`, such as
+  `WhatsApp Image 2020-01-01 at 10:30:12.jpeg`. If that happened to you, installing this version gets it going again.
+- **Files with such names can be downloaded and shared again.** The saved or shared copy gets `_` in place of the characters
+  that are not allowed. The name on your server does not change.
+
+Already in `rufh-rc7`:
 
 - **Background backups no longer leak memory.** Every background backup run left the app's background engine in memory
   after it finished, until the app was closed. In testing, each run added about 4 GB of reserved memory (most of it
@@ -129,17 +137,20 @@ The release gate ran on this commit ([the run]({{RUN_URL}})): Flutter analyze, t
 tests, workflow hygiene, the signed release builds, and checks of every APK and the AAB (package, version code, signing
 certificate, processor types, native libraries, size, checksum and permissions).
 
-Test builds were also tried on an Android 14 emulator against a stock Immich `v4.0.0` server. With the changes that are new
-in `rufh-rc7`: three background backup runs in one process before and after the fix, watching the app's memory; and in a
-release build updating an earlier install with the sign-in kept, background uploads, Stop and resuming from the saved
-offset, downloading a file, and a second background run. With the changes that are new in `rufh-rc6`: opening the app while the
-server cannot be reached, background backups on slow connections, resuming them afterwards, and the new slider. With an
-earlier build of this version: updating from `rufh-v3` without signing in again, the main screens, a 180 MB video sent in
-several pieces, uploading after pressing Home and with the screen locked, Stop and resume, and a 20-second network cut.
-The local address fix and the damaged upload record fix are covered by automated tests only.
+Test builds were also tried on an Android 14 emulator against a stock Immich `v4.0.0` server. With the changes that are
+new in `rufh-rc8`: a background backup and opening the app with a download record that stopped every backup in
+`rufh-rc7`, the same with a normal record, and downloading a photo with `:` in its name. Sharing such a photo is covered
+by automated tests only. With the changes that are new in `rufh-rc7`: three background backup runs in one process before
+and after the fix, watching the app's memory; and in a release build updating an earlier install with the sign-in kept,
+background uploads, Stop and resuming from the saved offset, downloading a file, and a second background run. With the
+changes that are new in `rufh-rc6`: opening the app while the server cannot be reached, background backups on slow
+connections, resuming them afterwards, and the new slider. With an earlier build of this version: updating from
+`rufh-v3` without signing in again, the main screens, a 180 MB video sent in several pieces, uploading after pressing
+Home and with the screen locked, Stop and resume, and a 20-second network cut. The local address fix and the damaged
+upload record fix are covered by automated tests only.
 
-`rufh-rc5` has been used on a physical phone with a `v4.0.1` server. The changes that are new in `rufh-rc6` and
-`rufh-rc7` have not been tried on a physical phone yet.
+`rufh-rc5` has been used on a physical phone with a `v4.0.1` server. The changes that are new in `rufh-rc6`,
+`rufh-rc7` and `rufh-rc8` have not been tried on a physical phone yet.
 
 </details>
 
