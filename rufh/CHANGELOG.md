@@ -9,7 +9,8 @@ client, release pipeline, and documentation. For history of the retired Immich `
 ## Unreleased (next release: rufh-v4)
 
 *Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v3`. The
-pre-releases are `rufh-rc5` (Android build `4000200`) and `rufh-rc6` (`4000201`). No new Android permissions.*
+pre-releases are `rufh-rc5` (Android build `4000200`), `rufh-rc6` (`4000201`) and `rufh-rc7` (`4000202`). No new
+Android permissions.*
 
 ### Added
 - **Choose how long a background backup keeps trying (new in `rufh-rc6`):** The backup options have a new slider, **Keep
@@ -32,6 +33,10 @@ pre-releases are `rufh-rc5` (Android build `4000200`) and `rufh-rc6` (`4000201`)
   means.
 
 ### Fixed
+- **Background backups leaking memory (new in `rufh-rc7`):** Each background backup run left its database connections and
+  download storage open, keeping a copy of the background engine alive until the app was closed. In testing, every run
+  raised the app's reserved memory by about 4 GB (most of it unused) and its real memory by 50–60 MB. A background run
+  now closes all three database connections and the download storage when it finishes.
 - **Background backup notification staying on (new in `rufh-rc6`):** On a very slow or broken connection, a background
   backup could keep running, with its notification, for up to 20 minutes, even with the app open. It now ends after 2
   minutes (adjustable) in which no file finishes and less than 4 MB is sent, and tries again later from where it

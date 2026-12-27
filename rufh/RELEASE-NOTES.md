@@ -4,8 +4,9 @@
 It is not affiliated with, endorsed by, or supported by the Immich project.
 
 > **This is a pre-release of `rufh-v4`, for testing.** The stable version is still
-> [`rufh-v3`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v3). It installs over `rufh-v3` or
-> `rufh-rc5` and keeps your sign-in and settings. To go back to `rufh-v3` you have to uninstall first and sign in again.
+> [`rufh-v3`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v3). It installs over `rufh-v3`,
+> `rufh-rc5` or `rufh-rc6` and keeps your sign-in and settings. To go back to `rufh-v3` you have to uninstall first and
+> sign in again.
 
 **Which file do I need?** Most phones need `{{BASE}}-arm64-v8a.apk`. If you are not sure, take
 `{{BASE}}-universal.apk`: it is bigger, but it works on every supported Android phone.
@@ -15,7 +16,13 @@ It is not affiliated with, endorsed by, or supported by the Immich project.
 <details>
 <summary><b>What's new since rufh-v3</b></summary>
 
-New in `rufh-rc6`:
+New in `rufh-rc7`:
+
+- **Background backups no longer leak memory.** Every background backup run left the app's background engine in memory
+  after it finished, until the app was closed. In testing, each run added about 4 GB of reserved memory (most of it
+  unused) and around 50 MB of real memory. Each run now closes its databases and download storage when it finishes.
+
+Already in `rufh-rc6`:
 
 - **Background backups no longer hang on a very slow connection.** A background backup could keep running, with its
   notification, for up to 20 minutes while almost nothing got through. It now ends after 2 minutes like that and tries
@@ -123,14 +130,16 @@ tests, workflow hygiene, the signed release builds, and checks of every APK and 
 certificate, processor types, native libraries, size, checksum and permissions).
 
 Test builds were also tried on an Android 14 emulator against a stock Immich `v4.0.0` server. With the changes that are new
-in `rufh-rc6`: opening the app while the server cannot be reached, background backups on slow connections, resuming them
-afterwards, and the new slider. With an earlier build of this version: updating from `rufh-v3` without signing in again,
-the main screens, a 180 MB video sent in several pieces, uploading after pressing Home and with the screen locked, Stop
-and resume, and a 20-second network cut. The local address fix and the damaged upload record fix are covered by automated
-tests only.
+in `rufh-rc7`: three background backup runs in one process before and after the fix, watching the app's memory; and in a
+release build updating an earlier install with the sign-in kept, background uploads, Stop and resuming from the saved
+offset, downloading a file, and a second background run. With the changes that are new in `rufh-rc6`: opening the app while the
+server cannot be reached, background backups on slow connections, resuming them afterwards, and the new slider. With an
+earlier build of this version: updating from `rufh-v3` without signing in again, the main screens, a 180 MB video sent in
+several pieces, uploading after pressing Home and with the screen locked, Stop and resume, and a 20-second network cut.
+The local address fix and the damaged upload record fix are covered by automated tests only.
 
-`rufh-rc5` has been used on a physical phone with a `v4.0.1` server. The changes that are new in `rufh-rc6` have not been
-tried on a physical phone yet.
+`rufh-rc5` has been used on a physical phone with a `v4.0.1` server. The changes that are new in `rufh-rc6` and
+`rufh-rc7` have not been tried on a physical phone yet.
 
 </details>
 
