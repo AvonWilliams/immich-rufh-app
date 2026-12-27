@@ -67,6 +67,7 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
   ProviderContainer? _ref;
   final DataController _dataController;
   final BackgroundWorkerBgHostApi _backgroundHostApi;
+  final LocalStorePersistentStorage? _downloaderStorage;
   final _cancellationToken = Completer<void>();
   final Logger _logger = Logger('BackgroundWorkerBgService');
   late LocalSyncService _localSyncService;
@@ -78,6 +79,7 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
   BackgroundWorkerBgService({
     required this._dataController,
     required ApiService apiService,
+    this._downloaderStorage,
     List<Override> overrides = const [],
   }) : _backgroundHostApi = BackgroundWorkerBgHostApi() {
     final ref = ProviderContainer(
@@ -272,7 +274,11 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
       await Future.wait([if (nativeSyncApi != null) nativeSyncApi.cancelHashing()]);
       await workerManagerPatch.dispose().catchError((_) async {});
       await Future.wait([LogService.I.dispose(), dbStore.Store.dispose()]);
-      await _dataController.close();
+      try {
+        await _dataController.close();
+      } catch (error, stack) {
+        dPrint(() => 'Failed to close databases: $error with stack: $stack');
+      }
 
       if (_ref != null && _ref!.exists(rufhDriftProvider)) {
         try {
@@ -280,6 +286,11 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
         } catch (error, stack) {
           dPrint(() => 'Failed to close RUFH database: $error with stack: $stack');
         }
+      }
+      try {
+        await _downloaderStorage?.close();
+      } catch (error, stack) {
+        dPrint(() => 'Failed to close downloader storage: $error with stack: $stack');
       }
       _ref?.dispose();
       _ref = null;
@@ -428,6 +439,13 @@ Future<void> backgroundSyncNativeEntrypoint() async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
 
+  final downloaderStorage = LocalStorePersistentStorage();
+  FileDownloader(persistentStorage: downloaderStorage);
+
   final (dataController, apiService) = await Bootstrap.initDomain(shouldBufferLogs: false, disableStoreWatching: true);
-  await BackgroundWorkerBgService(dataController: dataController, apiService: apiService).init();
+  await BackgroundWorkerBgService(
+    dataController: dataController,
+    apiService: apiService,
+    downloaderStorage: downloaderStorage,
+  ).init();
 }
