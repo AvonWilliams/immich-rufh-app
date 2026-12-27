@@ -15,6 +15,7 @@ import 'package:immich_mobile/platform/native_sync_api.g.dart';
 import 'package:immich_mobile/providers/infrastructure/platform.provider.dart';
 import 'package:immich_mobile/providers/infrastructure/storage.provider.dart';
 import 'package:immich_mobile/services/api.service.dart';
+import 'package:immich_mobile/utils/download_filename.dart';
 import 'package:immich_mobile/utils/image_url_builder.dart';
 import 'package:logging/logging.dart';
 import 'package:openapi/api.dart';
@@ -122,24 +123,11 @@ class AssetMediaRepository {
     await cleanupTempFiles(directories);
   }
 
-  static final RegExp _pathSeparators = RegExp(r'[\\/]');
+  static String _getOriginalShareFilename(BaseAsset asset) =>
+      toDownloadFilename(asset.name, fallback: asset.remoteId ?? asset.localId ?? 'asset');
 
-  static String _sanitizeFilename(String filename) {
-    return filename.replaceAll(_pathSeparators, '_');
-  }
-
-  static String _getOriginalShareFilename(BaseAsset asset) {
-    final hasUsableName = asset.name.replaceAll(_pathSeparators, '').isNotEmpty;
-    return hasUsableName ? _sanitizeFilename(asset.name) : _shareFallbackName(asset);
-  }
-
-  static String _shareFallbackName(BaseAsset asset) => asset.remoteId ?? asset.localId ?? 'asset';
-
-  static String _getPreviewFilename(BaseAsset asset) {
-    final sanitizedFilename = _sanitizeFilename(asset.name);
-    final baseName = p.basenameWithoutExtension(sanitizedFilename);
-    return '${baseName.isEmpty ? _shareFallbackName(asset) : baseName}-preview.jpg';
-  }
+  static String _getPreviewFilename(BaseAsset asset) =>
+      '${p.basenameWithoutExtension(_getOriginalShareFilename(asset))}-preview.jpg';
 
   static String _shareDisplayName(BaseAsset asset, ShareAssetType fileType) =>
       switch (asset.isVideo ? ShareAssetType.original : fileType) {

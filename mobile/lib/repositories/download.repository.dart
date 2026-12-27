@@ -8,6 +8,7 @@ import 'package:immich_mobile/constants/constants.dart';
 import 'package:immich_mobile/domain/models/asset/base_asset.model.dart';
 import 'package:immich_mobile/models/download/livephotos_medatada.model.dart';
 import 'package:immich_mobile/services/api.service.dart';
+import 'package:immich_mobile/utils/download_filename.dart';
 import 'package:immich_mobile/utils/image_url_builder.dart';
 
 final downloadRepositoryProvider = Provider((ref) => DownloadRepository());
@@ -82,6 +83,7 @@ class DownloadRepository {
       }
 
       final id = asset.id;
+      final filename = toDownloadFilename(asset.name, fallback: id);
       final livePhotoVideoId = asset.livePhotoVideoId;
       final isVideo = asset.isVideo;
       final url = getOriginalUrlForRemoteId(id);
@@ -95,7 +97,7 @@ class DownloadRepository {
           taskId: id,
           url: url,
           headers: headers,
-          filename: asset.name,
+          filename: filename,
           updates: Updates.statusAndProgress,
           group: isVideo ? kDownloadGroupVideo : kDownloadGroupImage,
         );
@@ -108,7 +110,7 @@ class DownloadRepository {
         taskId: id,
         url: url,
         headers: headers,
-        filename: asset.name,
+        filename: filename,
         updates: Updates.statusAndProgress,
         group: kDownloadGroupLivePhoto,
         metaData: json.encode(_dummyMetadata),
@@ -119,7 +121,7 @@ class DownloadRepository {
         taskId: livePhotoVideoId,
         url: getOriginalUrlForRemoteId(livePhotoVideoId),
         headers: headers,
-        filename: asset.name.toUpperCase().replaceAll(RegExp(r"\.(JPG|HEIC)$"), '.MOV'),
+        filename: filename.toUpperCase().replaceAll(RegExp(r"\.(JPG|HEIC)$"), '.MOV'),
         updates: Updates.statusAndProgress,
         group: kDownloadGroupLivePhoto,
         metaData: json.encode(_dummyMetadata),

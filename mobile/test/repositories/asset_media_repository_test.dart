@@ -196,6 +196,26 @@ void main() {
     expect(result.names, ['holiday_Photo 1 名字.jpg', 'remote-2', 'remote-3']);
   });
 
+  testWidgets('shares photos whose names have characters the downloader rejects', (tester) async {
+    final assets = [
+      TestUtils.createRemoteAsset(id: 'remote-1').copyWith(name: 'WhatsApp Image 2020-01-01 at 10:30:12.jpeg'),
+      TestUtils.createRemoteAsset(id: 'remote-2').copyWith(name: 'IMG.jpg'),
+    ];
+
+    final result = await share(tester, assets);
+
+    expect(result.count, 2);
+    expect(result.names, ['WhatsApp Image 2020-01-01 at 10_30_12.jpeg', 'IMG.jpg']);
+  });
+
+  testWidgets('shares the preview of a photo whose name the downloader rejects', (tester) async {
+    final assets = [TestUtils.createRemoteAsset(id: 'remote-1').copyWith(name: 'why?.png')];
+
+    final result = await share(tester, assets, fileType: ShareAssetType.preview);
+
+    expect(result.names, ['why_-preview.jpg']);
+  });
+
   testWidgets('keeps the first copy and uses the first free ordinal for the next', (tester) async {
     final assets = [
       TestUtils.createRemoteAsset(id: 'remote-1').copyWith(name: 'IMG.jpg'),
