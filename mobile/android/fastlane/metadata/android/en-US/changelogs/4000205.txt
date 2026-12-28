@@ -1,0 +1,6 @@
+- Security: Automatic URL switching only uses your local address on your own Wi-Fi
+- Background backups no longer hang on a very slow connection, and you can choose how long they keep trying
+- Background backups no longer leak memory
+- Based on Immich v4.0.1, with the official app's fixes
+- The backup delay setting now works for background backups
+- The Stop button in the upload notification now responds reliably

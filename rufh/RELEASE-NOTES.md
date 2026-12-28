@@ -3,10 +3,8 @@
 **RUFH client for Immich `{{TAG}}`: the unofficial mobile app for stock Immich v4 servers.**
 It is not affiliated with, endorsed by, or supported by the Immich project.
 
-> **This is a pre-release of `rufh-v4`, for testing.** The stable version is still
-> [`rufh-v3`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v3). It installs over `rufh-v3`
-> and the earlier pre-releases (`rufh-rc5` to `rufh-rc8`) and keeps your sign-in and settings. To go back to `rufh-v3` you
-> have to uninstall first and sign in again.
+It installs over `rufh-v3` and the pre-releases (`rufh-rc5` to `rufh-rc9`) and keeps your sign-in and settings. To go back
+to `rufh-v3` you have to uninstall first and sign in again.
 
 **Which file do I need?** Most phones need `{{BASE}}-arm64-v8a.apk`. If you are not sure, take
 `{{BASE}}-universal.apk`: it is bigger, but it works on every supported Android phone.
@@ -16,46 +14,21 @@ It is not affiliated with, endorsed by, or supported by the Immich project.
 <details>
 <summary><b>What's new since rufh-v3</b></summary>
 
-New in `rufh-rc9`:
-
-- **Very large videos are backed up in the background again.** Since `rufh-rc6`, the limit for slow connections also counted
-  the time the app needs to read a file and the server needs to check it. A video of several GB could run into the limit
-  every time.
-- **The slow connection limit no longer cuts off standard uploads.** The app uses these for files the server doesn't take as
-  resumable uploads. They cannot be resumed, so they started again from the beginning each time.
-- **Leaving the app while it is starting no longer blocks background backup.** As in the official app, this can still happen
-  if you leave within a fraction of a second. Opening the app again puts it right.
-- **Photos whose name starts with a space can be downloaded and shared again.**
-
-Already in `rufh-rc8`:
-
-- **Some file names no longer stop background backup.** In `rufh-rc7`, background backup stopped working if you had ever
-  downloaded a photo or video whose name contains one of `: ? * " < > |`, such as
-  `WhatsApp Image 2020-01-01 at 10:30:12.jpeg`. If that happened to you, install this version and open the app
-  once to get it going again.
-- **Files with such names can be downloaded and shared again.** The saved or shared copy gets `_` in place of the characters
-  that are not allowed. The name on your server does not change.
-
-Already in `rufh-rc7`:
-
-- **Background backups no longer leak memory.** Every background backup run left the app's background engine in memory
-  after it finished, until the app was closed. In testing, each run added about 4 GB of reserved memory (most of it
-  unused) and around 50 MB of real memory. Each run now closes its databases and download storage when it finishes.
-
-Already in `rufh-rc6`:
-
+- **Security: the app only switches to your local address on your own Wi-Fi.** In `rufh-v3`, Automatic URL switching
+  could try the local address on any Wi-Fi and send your login with it. **Update if you use that setting.** On Android,
+  switching to the local address now needs the location permission and the app open. Otherwise the app uses your external
+  address.
 - **Background backups no longer hang on a very slow connection.** A background backup could keep running, with its
   notification, for up to 20 minutes while almost nothing got through. It now ends after 2 minutes like that and tries
   again later from where it stopped. Opening the app stops it straight away, even if the server cannot be reached.
 - **You can choose how long it keeps trying.** The backup options have a new slider, **Keep trying on a slow connection**,
-  with 2, 5, 10 or 20 minutes. It is for resumable uploads only.
-
-Already in `rufh-rc5`:
-
-- **Security: the app only switches to your local address on your own Wi-Fi.** In `rufh-v3`, Automatic URL switching
-  could try the local address on any Wi-Fi and send your login with it. Update if you use that setting. On Android,
-  switching to the local address now needs the location permission and the app open. Otherwise the app uses your external
-  address.
+  with 2, 5, 10 or 20 minutes. It is for Android and resumable uploads only.
+- **Background backups no longer leak memory.** Every background backup run left the app's background engine in memory
+  after it finished, until the app was closed. In testing, each run added about 4 GB of reserved memory (most of it
+  unused) and around 50 MB of real memory. Each run now closes its databases and download storage when it finishes.
+- **The Stop button in the upload notification works reliably.** Pressing it could now and then do nothing or open the app
+  instead, because the notification kept being redrawn to update its numbers. It now stays the same for the whole upload
+  and disappears when the upload ends. Open the app to see the progress.
 - **Backups no longer stop if the app's record of unfinished uploads is damaged.** They use standard uploads instead.
 - **Based on Immich `v4.0.1`.** This brings in the official app's fixes. The **backup delay** setting now reaches Android's
   background worker, the login page no longer shows a version warning when it cannot read the server's version, and
@@ -63,12 +36,29 @@ Already in `rufh-rc5`:
 - **Smaller downloads.** There is now an APK for each processor type, less than half the size of the single APK. The
   `universal` APK that works on every supported phone is still there. All of them have the same build number, so you can
   switch from one to another.
-- **Stop button in the upload notification.** Pressing it could now and then do nothing or open the app instead, because
-  the notification kept being redrawn to update its numbers. It now stays the same for the whole upload and disappears
-  when the upload ends. Open the app to see the progress.
 
 There are no new Android permissions. The full list is in the
 [changelog](https://github.com/AvonWilliams/immich-rufh-app/blob/{{TAG}}/rufh/CHANGELOG.md).
+
+</details>
+
+<details>
+<summary><b>If you used a pre-release (rufh-rc5 to rufh-rc9)</b></summary>
+
+The app is the same as `rufh-rc9`, with a new build number. These problems were only in the pre-releases, not in `rufh-v3`,
+and they are fixed:
+
+- **Some file names stopped background backup (`rufh-rc7`).** This happened if you had ever downloaded a photo or video whose
+  name contains one of `: ? * " < > |`, such as `WhatsApp Image 2020-01-01 at 10:30:12.jpeg`. Install this version and
+  open the app once to get it going again. Files with such names can also be downloaded and shared again. The saved or
+  shared copy gets `_` in place of the characters that are not allowed. The name on your server does not change.
+- **Photos whose name starts with a space (`rufh-rc7` and `rufh-rc8`)** could not be downloaded or shared.
+- **Very large videos (`rufh-rc6` to `rufh-rc8`).** The limit for slow connections also counted the time the app needs to
+  read a file and the server needs to check it. A video of several GB could run into the limit every time.
+- **Standard uploads (`rufh-rc6` to `rufh-rc8`)** could be cut off by the same limit. The app uses them for files the server
+  doesn't take as resumable uploads. They cannot be resumed, so they started again from the beginning each time.
+- **Leaving the app while it is starting (`rufh-rc6` to `rufh-rc8`)** could block background backup. As in the official app,
+  this can still happen if you leave within a fraction of a second. Opening the app again puts it right.
 
 </details>
 
@@ -150,23 +140,17 @@ The release gate ran on this commit ([the run]({{RUN_URL}})): Flutter analyze, t
 tests, workflow hygiene, the signed release builds, and checks of every APK and the AAB (package, version code, signing
 certificate, processor types, native libraries, size, checksum and permissions).
 
-Test builds were also tried on an Android 14 emulator against a stock Immich `v4.0.0` server. With the changes that are
-new in `rufh-rc9`: a standard upload in a background backup on a very slow connection, which `rufh-rc8` stopped after 2
-minutes, leaving the app about a second after opening it, and downloading a photo whose name starts with a space. The fix for very
-large videos was tested with a 3 GB file outside the app, not with a complete upload to a server. With the changes that
-are new in `rufh-rc8`: a background backup and opening the app with a download record that stopped every backup in
-`rufh-rc7`, the same with a normal record, and downloading a photo with `:` in its name. Sharing such a photo is covered
-by automated tests only. With the changes that are new in `rufh-rc7`: three background backup runs in one process before
-and after the fix, watching the app's memory; and in a release build updating an earlier install with the sign-in kept,
-background uploads, Stop and resuming from the saved offset, downloading a file, and a second background run. With the
-changes that are new in `rufh-rc6`: opening the app while the server cannot be reached, background backups on slow
-connections, resuming them afterwards, and the new slider. With an earlier build of this version: updating from
-`rufh-v3` without signing in again, the main screens, a 180 MB video sent in several pieces, uploading after pressing
-Home and with the screen locked, Stop and resume, and a 20-second network cut. The local address fix and the damaged
-upload record fix are covered by automated tests only.
+The app is the same as the pre-release `rufh-rc9`, apart from the build number. `rufh-rc5` and `rufh-rc9` have been used on a
+physical phone.
 
-`rufh-rc5` has been used on a physical phone with a `v4.0.1` server. The changes that are new in `rufh-rc6`
-to `rufh-rc9` have not been tried on a physical phone yet.
+Test builds were also tried on an Android 14 emulator against a stock Immich `v4.0.0` server: updating from `rufh-v3`
+without signing in again, the main screens, a 180 MB video sent in several pieces, uploading after pressing Home and with
+the screen locked, Stop and resume, a 20-second network cut, background backups on very slow connections, resuming them
+afterwards, opening the app while the server cannot be reached, the app's memory over several background backups,
+downloads of photos with unusual names, and leaving the app about a second after opening it.
+
+Covered by automated tests only: the local address fix, the damaged upload record fix, and sharing photos with unusual
+names. The fix for very large videos was tested with a 3 GB file outside the app, not with a complete upload to a server.
 
 </details>
 

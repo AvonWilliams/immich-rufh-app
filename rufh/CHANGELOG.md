@@ -6,15 +6,16 @@ This repository keeps official Immich `v4.0.1` `server/` completely unmodified a
 client, release pipeline, and documentation. For history of the retired Immich `v3.4.3` server + app fork, see
 [`AvonWilliams/rufh-for-immich`](https://github.com/AvonWilliams/rufh-for-immich).
 
-## Unreleased (next release: rufh-v4)
+## [rufh-v4] — 2026-12-28
 
-*Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v3`. The
-pre-releases are `rufh-rc5` (Android build `4000200`), `rufh-rc6` (`4000201`), `rufh-rc7` (`4000202`), `rufh-rc8`
-(`4000203`) and `rufh-rc9` (`4000204`). No new Android permissions.*
+*Base: official Immich `v4.0.1` (Android build `4000205`, package ID `io.github.avonwilliams.rufh`). Changes are since
+`rufh-v3`. The app code is the same as in the pre-release `rufh-rc9` (build `4000204`). The earlier pre-releases were
+`rufh-rc5` (`4000200`), `rufh-rc6` (`4000201`), `rufh-rc7` (`4000202`) and `rufh-rc8` (`4000203`). No new Android
+permissions.*
 
 ### Added
-- **Choose how long a background backup keeps trying (new in `rufh-rc6`):** The backup options have a new slider, **Keep
-  trying on a slow connection**: 2 (the default), 5, 10 or 20 minutes. It is for Android and resumable uploads only.
+- **Choose how long a background backup keeps trying:** The backup options have a new slider, **Keep trying on a slow
+  connection**: 2 (the default), 5, 10 or 20 minutes. It is for Android and resumable uploads only.
 
 ### Changed
 - **Based on Immich `v4.0.1`:** Brings in the official app fixes. The **backup delay** setting now reaches Android's
@@ -33,32 +34,16 @@ pre-releases are `rufh-rc5` (Android build `4000200`), `rufh-rc6` (`4000201`), `
   means.
 
 ### Fixed
-- **Large videos in a background backup (new in `rufh-rc9`):** The slow connection limit also counted the time the app needs
-  to read a file before sending it, and the time the server needs to check it afterwards. A video of several GB could run
-  into the limit every time and never be backed up in the background. The limit now waits while the app reads a file, and
-  leaves the server time to check a large one.
-- **Standard uploads cut off by the slow connection limit (new in `rufh-rc9`):** When the app sends a file as a standard
-  upload to a server with resumable uploads, for example because the file is too large or too small for them, the limit
-  no longer ends that upload. It still applies when the app only tries a standard upload because the connection failed.
-- **Leaving the app while it starts (new in `rufh-rc9`):** If you left the app while its first screen was loading, background
-  backups could stay blocked until you opened the app again. As in the official app, this can still happen if you leave
-  within a fraction of a second, before the app has loaded.
-- **File names that start with a space (new in `rufh-rc9`):** Photos with such names could not be downloaded or shared. The
-  saved or shared file no longer starts with the space. The photo on the server keeps its name.
-- **File names that broke background backup and downloads (new in `rufh-rc8`):** `rufh-rc7` moved to a newer version of the
-  download library, which refuses names with `: ? * " < > |` or control characters, a dot or space at the end, or a name
-  Windows reserves, such as `con.jpg`. Photos with such names could not be downloaded or shared, and an old download
-  record with such a name stopped every background backup. The app now replaces those characters with `_` in the saved or
-  shared file, and removes a download record it cannot read instead of failing. The photo on the server keeps its name.
-- **Background backups leaking memory (new in `rufh-rc7`):** Each background backup run left its database connections and
+- **Background backups leaking memory:** Each background backup run left its database connections and
   download storage open, keeping a copy of the background engine alive until the app was closed. In testing, every run
   raised the app's reserved memory by about 4 GB (most of it unused) and its real memory by 50–60 MB. A background run
   now closes all three database connections and the download storage when it finishes.
-- **Background backup notification staying on (new in `rufh-rc6`):** On a very slow or broken connection, a background
-  backup could keep running, with its notification, for up to 20 minutes, even with the app open. It now ends after 2
-  minutes (adjustable) in which no file finishes and less than 4 MB is sent, and tries again later from where it
-  stopped. Opening the app stops it straight away instead of waiting for the server to answer. Standard uploads keep the
-  20 minutes, because they cannot be resumed.
+- **Background backup notification staying on:** On a very slow or broken connection, a background backup could keep
+  running, with its notification, for up to 20 minutes, even with the app open. It now ends after 2 minutes (adjustable)
+  in which less than 4 MB is sent and no file finishes or fails, and tries again later from where it stopped. If the
+  server stops answering, large files that fail one after another can still keep it running for up to 20 minutes. Opening
+  the app stops it straight away instead of waiting for the server to answer. Standard uploads keep the 20 minutes,
+  because they cannot be resumed.
 - **Broken upload database:** If the app cannot read its own record of unfinished uploads, it now uses standard uploads
   instead of stopping the whole backup.
 - **Stop button in the upload notification:** Pressing **Stop** could now and then open the app and leave the upload
@@ -67,6 +52,26 @@ pre-releases are `rufh-rc5` (Android build `4000200`), `rufh-rc6` (`4000201`), `
   is still shown in the app.
 - **Documentation:** The install guide and store text said uploads resume after clearing the app's data. They resume after
   clearing the app's cache; clearing its data starts the upload again.
+
+### Fixed during the pre-releases
+These problems were in some of the pre-releases, not in `rufh-v3`. The version that fixed each one is in brackets.
+- **Large videos in a background backup (`rufh-rc9`):** The slow connection limit also counted the time the app needs
+  to read a file before sending it, and the time the server needs to check it afterwards. A video of several GB could run
+  into the limit every time and never be backed up in the background. The limit now waits while the app reads a file, and
+  leaves the server time to check a large one.
+- **Standard uploads cut off by the slow connection limit (`rufh-rc9`):** When the app sends a file as a standard
+  upload to a server with resumable uploads, for example because the file is too large or too small for them, the limit
+  no longer ends that upload. It still applies when the app only tries a standard upload because the connection failed.
+- **Leaving the app while it starts (`rufh-rc9`):** If you left the app while its first screen was loading, background
+  backups could stay blocked until you opened the app again. As in the official app, this can still happen if you leave
+  within a fraction of a second, before the app has loaded.
+- **File names that start with a space (`rufh-rc9`):** Photos with such names could not be downloaded or shared. The
+  saved or shared file no longer starts with the space. The photo on the server keeps its name.
+- **File names that broke background backup and downloads (`rufh-rc8`):** `rufh-rc7` moved to a newer version of the
+  download library, which refuses names with `: ? * " < > |` or control characters, a dot or space at the end, or a name
+  Windows reserves, such as `con.jpg`. Photos with such names could not be downloaded or shared, and an old download
+  record with such a name stopped every background backup. The app now replaces those characters with `_` in the saved or
+  shared file, and removes a download record it cannot read instead of failing. The photo on the server keeps its name.
 
 ## [rufh-v3] — 2026-12-23
 
