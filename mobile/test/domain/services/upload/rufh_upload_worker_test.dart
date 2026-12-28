@@ -407,12 +407,12 @@ void main() {
     final hashesDuringRequests = <int>[];
     worker = customWorker(
       MockClient((request) {
-        hashesDuringRequests.add(worker.activeHashes.value);
+        hashesDuringRequests.add(worker.untimedWork.value);
         return server.handle(request);
       }),
     );
     final reported = <int>[];
-    worker.activeHashes.addListener(() => reported.add(worker.activeHashes.value));
+    worker.untimedWork.addListener(() => reported.add(worker.untimedWork.value));
 
     final result = await runWorker(worker, checksum: _sha1Base64(content));
 
@@ -425,12 +425,43 @@ void main() {
   test('stops reporting a check when the file cannot be read', () async {
     final worker = workerFor(_FakeServer());
     final reported = <int>[];
-    worker.activeHashes.addListener(() => reported.add(worker.activeHashes.value));
+    worker.untimedWork.addListener(() => reported.add(worker.untimedWork.value));
 
     final result = await runWorker(worker, fileOverride: _UnreadableFile(file));
 
     expect(result.isSuccess, isFalse);
     expect(reported, [1, 0]);
+  });
+
+  Future<List<int>> untimedWorkDuring(Future<http.Response> Function(http.Request) answerCreate) async {
+    await setCapability(maxAppendSize: null);
+    final server = _FakeServer();
+    late RufhUploadWorker worker;
+    final untimedWork = <int>[];
+    worker = customWorker(
+      MockClient((request) {
+        if (request.method == 'POST' && request.headers.containsKey('upload-complete')) {
+          return answerCreate(request);
+        }
+        untimedWork.add(worker.untimedWork.value);
+        return server.handle(request);
+      }),
+    );
+
+    final result = await runWorker(worker);
+
+    expect(result.isSuccess, isTrue);
+    expect(server.conventionalCreates, 1);
+    expect(worker.untimedWork.value, 0);
+    return untimedWork;
+  }
+
+  test('reports a single request upload as untimed when a proxy does not let resumable uploads start', () async {
+    expect(await untimedWorkDuring((_) async => http.Response('', 104)), [1]);
+  });
+
+  test('does not report a single request upload as untimed when the connection failed', () async {
+    expect(await untimedWorkDuring((_) async => throw http.ClientException('Connection reset')), [0]);
   });
 
   test('accepts a 200 duplicate on create as terminal success', () async {

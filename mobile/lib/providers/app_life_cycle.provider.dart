@@ -76,6 +76,10 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
       _fullSyncPending =
           await _ref.read(backgroundWorkerFgServiceProvider).wasLaunchedInBackground() || _fullSyncPending;
       _firstLaunch = false;
+      if (!_isInForeground()) {
+        _wasPaused = true;
+        return;
+      }
     }
 
     // no need to resume because app was never really paused

@@ -44,7 +44,7 @@ class RufhUploadWorker {
   final LocalAssetRepository? localAssets;
   final RufhUploadClient _client;
   final Logger _logger = Logger('RufhUploadWorker');
-  final ValueNotifier<int> _activeHashes = ValueNotifier(0);
+  final ValueNotifier<int> _untimedWork = ValueNotifier(0);
   final Stopwatch Function() stopwatchFactory;
   final int minPieceSize;
   final List<Duration> headRetryDelays;
@@ -62,7 +62,7 @@ class RufhUploadWorker {
   static const int _maxRestarts = 3;
   static const int _maxStalledAppends = 5;
 
-  ValueListenable<int> get activeHashes => _activeHashes;
+  ValueListenable<int> get untimedWork => _untimedWork;
 
   Future<UploadResult> run({
     required File file,
@@ -204,7 +204,7 @@ class RufhUploadWorker {
               'upload.fallback deviceAssetId=$deviceAssetId reason=resumable-start-failed '
               'httpStatus=${created.statusCode} detail=${created.detail}',
             );
-            final conventional = await _client.createConventional(
+            Future<RufhResult> sendInOneRequest() => _client.createConventional(
               file: currentFile,
               totalBytes: fileSize,
               base64Sha1: base64Sha1,
@@ -212,6 +212,7 @@ class RufhUploadWorker {
               abortTrigger: abortTrigger,
               onProgress: onProgress,
             );
+            final conventional = createdCode == null ? await sendInOneRequest() : await runUntimed(sendInOneRequest);
             if (conventional.status == RufhStatus.completed) {
               if (cachedChecksum != null && cachedChecksum == base64Sha1) {
                 final fresh = await _hashFileSha1(currentFile);
@@ -245,7 +246,7 @@ class RufhUploadWorker {
                 conventional.status == RufhStatus.legacyFallback ||
                 (conventional.status == RufhStatus.failure && conventional.statusCode == null);
             if (endpointRejected) {
-              return UploadResult.legacyFallback();
+              return UploadResult.legacyFallback(statusCode: conventional.statusCode);
             }
             _logger.warning(
               'upload.fallback-failed deviceAssetId=$deviceAssetId status=${conventional.status.name} '
@@ -306,7 +307,7 @@ class RufhUploadWorker {
               if (created.statusCode != 404) {
                 await UploadCapabilityService().markLegacy();
               }
-              return UploadResult.legacyFallback();
+              return UploadResult.legacyFallback(statusCode: created.statusCode);
             case RufhStatus.quotaExceeded:
               return UploadResult.error(
                 statusCode: 400,
@@ -394,7 +395,7 @@ class RufhUploadWorker {
               await _client.cancel(uploadId: uploadId, abortTrigger: abortTrigger);
               await uploads.deleteByLocalAssetId(key);
               await UploadCapabilityService().markLegacy();
-              return UploadResult.legacyFallback();
+              return UploadResult.legacyFallback(statusCode: head.statusCode);
             default:
               return UploadResult.error(
                 statusCode: head.statusCode,
@@ -647,7 +648,7 @@ class RufhUploadWorker {
               await _client.cancel(uploadId: uploadId, abortTrigger: abortTrigger);
               await uploads.deleteByLocalAssetId(key);
               await UploadCapabilityService().markLegacy();
-              return UploadResult.legacyFallback();
+              return UploadResult.legacyFallback(statusCode: result.statusCode);
             case RufhStatus.failure:
               if (_isNonRetriableStatus(result.statusCode)) {
                 return UploadResult.error(
@@ -1182,14 +1183,20 @@ class RufhUploadWorker {
     return (file: fresh, stat: await fresh.stat(), reacquired: true);
   }
 
-  Future<String?> _hashFileSha1(File file) async {
-    _activeHashes.value += 1;
+  Future<T> runUntimed<T>(Future<T> Function() work) async {
+    _untimedWork.value += 1;
     try {
-      return await _hashInIsolate(file.path);
+      return await work();
+    } finally {
+      _untimedWork.value -= 1;
+    }
+  }
+
+  Future<String?> _hashFileSha1(File file) async {
+    try {
+      return await runUntimed(() => _hashInIsolate(file.path));
     } catch (_) {
       return null;
-    } finally {
-      _activeHashes.value -= 1;
     }
   }
 

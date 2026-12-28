@@ -83,7 +83,6 @@ class DownloadRepository {
       }
 
       final id = asset.id;
-      final filename = toDownloadFilename(asset.name, fallback: id);
       final livePhotoVideoId = asset.livePhotoVideoId;
       final isVideo = asset.isVideo;
       final url = getOriginalUrlForRemoteId(id);
@@ -97,7 +96,7 @@ class DownloadRepository {
           taskId: id,
           url: url,
           headers: headers,
-          filename: filename,
+          filename: toDownloadFilename(asset.name, fallback: id),
           updates: Updates.statusAndProgress,
           group: isVideo ? kDownloadGroupVideo : kDownloadGroupImage,
         );
@@ -110,7 +109,7 @@ class DownloadRepository {
         taskId: id,
         url: url,
         headers: headers,
-        filename: filename,
+        filename: toDownloadFilename(asset.name, fallback: id),
         updates: Updates.statusAndProgress,
         group: kDownloadGroupLivePhoto,
         metaData: json.encode(_dummyMetadata),
@@ -121,7 +120,10 @@ class DownloadRepository {
         taskId: livePhotoVideoId,
         url: getOriginalUrlForRemoteId(livePhotoVideoId),
         headers: headers,
-        filename: filename.toUpperCase().replaceAll(RegExp(r"\.(JPG|HEIC)$"), '.MOV'),
+        filename: toDownloadFilename(
+          toDownloadFilename(asset.name, fallback: id).toUpperCase().replaceAll(RegExp(r"\.(JPG|HEIC)$"), '.MOV'),
+          fallback: livePhotoVideoId,
+        ),
         updates: Updates.statusAndProgress,
         group: kDownloadGroupLivePhoto,
         metaData: json.encode(_dummyMetadata),

@@ -219,6 +219,76 @@ void main() {
     expect(runResult.stockCalls, [vUploadFallbackNotSupported]);
   });
 
+  group('untimed work', () {
+    Future<int> duringStandardUpload(RufhUploadRouter router, {File? uploadFile}) async {
+      late int untimedWork;
+      await router.upload(
+        file: uploadFile ?? file,
+        originalFileName: 'photo.bin',
+        info: info('a'),
+        cancelToken: null,
+        logContext: 'test',
+        stock: (_) async {
+          untimedWork = router.untimedWork!.value;
+          return UploadResult.success(remoteAssetId: 'stock-asset');
+        },
+      );
+      expect(router.untimedWork!.value, 0);
+      return untimedWork;
+    }
+
+    test('covers a standard upload of a file the server only takes in one request', () async {
+      final large = File('${tempDir.path}/large.bin')..writeAsBytesSync(List<int>.filled(1001, 1));
+      final router = buildRouter(MockClient((_) async => http.Response('', 404)));
+
+      expect(await duringStandardUpload(router, uploadFile: large), 1);
+    });
+
+    test('covers a standard upload when the upload database cannot be read', () async {
+      final router = RufhUploadRouter(uploads: _BrokenUploadRepository(), isRufh: () => true);
+
+      expect(await duringStandardUpload(router), 1);
+    });
+
+    test('covers a standard upload after the server turned out not to support resuming', () async {
+      final router = RufhUploadRouter(
+        uploads: rufhDb.rufhUploadRepository,
+        worker: RufhUploadWorker(uploads: rufhDb.rufhUploadRepository),
+        isRufh: () => false,
+      );
+
+      expect(await duringStandardUpload(router), 1);
+    });
+
+    test('covers a standard upload the server asked for', () async {
+      expect(await duringStandardUpload(buildRouter(MockClient((_) async => http.Response('', 404)))), 1);
+    });
+
+    test('leaves out a standard upload that is only tried because the connection failed', () async {
+      final router = buildRouter(MockClient((_) async => throw http.ClientException('Connection reset')));
+
+      expect(await duringStandardUpload(router), 0);
+    });
+
+    test('ends when a standard upload throws', () async {
+      final router = RufhUploadRouter(uploads: _BrokenUploadRepository(), isRufh: () => true);
+
+      await expectLater(
+        router.upload(
+          file: file,
+          originalFileName: 'photo.bin',
+          info: info('a'),
+          cancelToken: null,
+          logContext: 'test',
+          stock: (_) async => throw StateError('no connection'),
+        ),
+        throwsStateError,
+      );
+
+      expect(router.untimedWork!.value, 0);
+    });
+  });
+
   test('orderCandidates starts in-flight reservations first and keeps order', () async {
     for (final key in ['b', 'c:livePhotoVideo']) {
       await rufhDb.rufhUploadRepository.upsert(

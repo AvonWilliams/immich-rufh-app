@@ -92,7 +92,7 @@ class RufhUploadRouter {
   static RufhUploadMode currentMode() =>
       modeFor(forcedStandard: _forceStandardUploads(), serverSupportsRufh: _serverSupportsRufh());
 
-  ValueListenable<int>? get activeHashes => _worker?.activeHashes;
+  ValueListenable<int>? get untimedWork => _worker?.untimedWork;
 
   RufhUploadMode get mode => modeFor(forcedStandard: _isStandardUploadForced(), serverSupportsRufh: _isRufh());
 
@@ -107,8 +107,11 @@ class RufhUploadRouter {
   }) async {
     final worker = _worker;
     final uploads = _uploads;
-    if (worker == null || uploads == null || _isStandardUploadForced() || !_isRufh()) {
+    if (worker == null || uploads == null) {
       return stock(null);
+    }
+    if (_isStandardUploadForced() || !_isRufh()) {
+      return worker.runUntimed(() => stock(null));
     }
     if (info.reacquireFile == null) {
       bool exists;
@@ -131,14 +134,14 @@ class RufhUploadRouter {
         size = null;
       }
       if (size != null && !capability.allowsResumableSize(size)) {
-        return stock(null);
+        return worker.runUntimed(() => stock(null));
       }
     }
     try {
       await uploads.getByLocalAssetId(info.reservationKey ?? info.deviceAssetId);
     } catch (error, stackTrace) {
       _logger.warning('Could not read resumable reservations, using a standard upload', error, stackTrace);
-      return stock(null);
+      return worker.runUntimed(() => stock(null));
     }
     final checksum = info.checksum;
     if (checksum == null || checksum.isEmpty) {
@@ -209,7 +212,13 @@ class RufhUploadRouter {
       onProgress: onProgress,
       logContext: logContext,
     );
-    return result.isLegacyFallback ? stock(vUploadFallbackNotSupported) : result;
+    if (!result.isLegacyFallback) {
+      return result;
+    }
+    final serverAnswered = result.statusCode != null;
+    return serverAnswered
+        ? worker.runUntimed(() => stock(vUploadFallbackNotSupported))
+        : stock(vUploadFallbackNotSupported);
   }
 
   Future<List<LocalAsset>> orderCandidates(List<LocalAsset> candidates) async {

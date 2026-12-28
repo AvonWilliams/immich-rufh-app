@@ -326,6 +326,27 @@ void main() {
     verify(() => backgroundSync.syncLocal(full: true)).called(1);
   });
 
+  test('leaving while the app still starts leaves the background worker unlocked', () async {
+    final launchedInBackground = Completer<bool>();
+    when(() => fgService.wasLaunchedInBackground()).thenAnswer((_) => launchedInBackground.future);
+    websocket.throwOnConnect = false;
+
+    final firstResume = lifeCycle.handleAppResume();
+    await lifeCycle.handleAppPause();
+    launchedInBackground.complete(false);
+    await firstResume;
+    await pumpEventQueue();
+
+    verify(() => lockService.unlock()).called(1);
+    verifyNever(() => lockService.lock());
+
+    serverVersion.complete();
+    await lifeCycle.handleAppResume();
+
+    verify(() => lockService.lock()).called(1);
+    verify(() => backgroundSync.syncLocal(full: any(named: 'full'))).called(1);
+  });
+
   test('first resume is skipped on a normal launch', () async {
     await lifeCycle.handleAppResume();
 

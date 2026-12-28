@@ -343,9 +343,9 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
               },
             )
           : null;
-      final activeHashes = slowWatch == null ? null : uploadRouter?.activeHashes;
-      void pauseWhileHashing() => slowWatch?.isPaused = (activeHashes?.value ?? 0) > 0;
-      activeHashes?.addListener(pauseWhileHashing);
+      final untimedWork = slowWatch == null ? null : uploadRouter?.untimedWork;
+      void pauseForUntimedWork() => slowWatch?.isPaused = (untimedWork?.value ?? 0) > 0;
+      untimedWork?.addListener(pauseForUntimedWork);
       slowWatch?.start();
       try {
         await uploadService?.uploadCandidates(
@@ -375,7 +375,7 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
         );
       } finally {
         slowWatch?.stop();
-        activeHashes?.removeListener(pauseWhileHashing);
+        untimedWork?.removeListener(pauseForUntimedWork);
       }
       await albumSync;
       _logger.info("Background backup finished, $failed uploads failed");

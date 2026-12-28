@@ -43,7 +43,7 @@ class FakeRufhUploadRouter extends Fake implements RufhUploadRouter {
   RufhUploadMode mode = RufhUploadMode.resumableV4;
 
   @override
-  final ValueNotifier<int> activeHashes = ValueNotifier(0);
+  final ValueNotifier<int> untimedWork = ValueNotifier(0);
 }
 
 void main() {
@@ -251,9 +251,9 @@ void main() {
       }
 
       Future<void> hashFor(Duration duration) async {
-        router.activeHashes.value += 1;
+        router.untimedWork.value += 1;
         await Future<void>.delayed(duration);
-        router.activeHashes.value -= 1;
+        router.untimedWork.value -= 1;
       }
 
       void sendAll(UploadCallbacks callbacks, int size, {String id = 'local-1', String filename = 'video.mp4'}) {

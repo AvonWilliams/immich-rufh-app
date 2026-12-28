@@ -226,8 +226,8 @@ class UploadResult {
     return UploadResult(isSuccess: false, isCancelled: false, isDeferred: true, errorMessage: reason);
   }
 
-  factory UploadResult.legacyFallback() {
-    return const UploadResult(isSuccess: false, isCancelled: false, isLegacyFallback: true);
+  factory UploadResult.legacyFallback({int? statusCode}) {
+    return UploadResult(isSuccess: false, isCancelled: false, isLegacyFallback: true, statusCode: statusCode);
   }
 
   factory UploadResult.cancelled() {

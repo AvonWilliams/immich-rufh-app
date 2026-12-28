@@ -161,7 +161,7 @@ class AssetMediaRepository {
       taskId: taskId,
       url: url,
       headers: ApiService.getRequestHeaders(),
-      filename: displayName,
+      filename: toDownloadFilename(displayName, fallback: taskId),
       directory: taskId,
       baseDirectory: BaseDirectory.temporary,
       group: kShareDownloadGroup,
