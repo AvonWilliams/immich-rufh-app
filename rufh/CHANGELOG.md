@@ -9,8 +9,8 @@ client, release pipeline, and documentation. For history of the retired Immich `
 ## Unreleased (next release: rufh-v4)
 
 *Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v3`. The
-pre-releases are `rufh-rc5` (Android build `4000200`), `rufh-rc6` (`4000201`), `rufh-rc7` (`4000202`) and `rufh-rc8`
-(`4000203`). No new Android permissions.*
+pre-releases are `rufh-rc5` (Android build `4000200`), `rufh-rc6` (`4000201`), `rufh-rc7` (`4000202`), `rufh-rc8`
+(`4000203`) and `rufh-rc9` (`4000204`). No new Android permissions.*
 
 ### Added
 - **Choose how long a background backup keeps trying (new in `rufh-rc6`):** The backup options have a new slider, **Keep
@@ -33,6 +33,18 @@ pre-releases are `rufh-rc5` (Android build `4000200`), `rufh-rc6` (`4000201`), `
   means.
 
 ### Fixed
+- **Large videos in a background backup (new in `rufh-rc9`):** The slow connection limit also counted the time the app needs
+  to read a file before sending it, and the time the server needs to check it afterwards. A video of several GB could run
+  into the limit every time and never be backed up in the background. The limit now waits while the app reads a file, and
+  leaves the server time to check a large one.
+- **Standard uploads cut off by the slow connection limit (new in `rufh-rc9`):** When the app sends a file as a standard
+  upload to a server with resumable uploads, for example because the file is too large or too small for them, the limit
+  no longer ends that upload. It still applies when the app only tries a standard upload because the connection failed.
+- **Leaving the app while it starts (new in `rufh-rc9`):** If you left the app while its first screen was loading, background
+  backups could stay blocked until you opened the app again. As in the official app, this can still happen if you leave
+  within a fraction of a second, before the app has loaded.
+- **File names that start with a space (new in `rufh-rc9`):** Photos with such names could not be downloaded or shared. The
+  saved or shared file no longer starts with the space. The photo on the server keeps its name.
 - **File names that broke background backup and downloads (new in `rufh-rc8`):** `rufh-rc7` moved to a newer version of the
   download library, which refuses names with `: ? * " < > |` or control characters, a dot or space at the end, or a name
   Windows reserves, such as `con.jpg`. Photos with such names could not be downloaded or shared, and an old download
