@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:immich_mobile/data/db/upload/dao/rufh_upload.dart';
 import 'package:immich_mobile/domain/models/asset/asset_metadata.model.dart';
 import 'package:immich_mobile/domain/models/asset/base_asset.model.dart';
@@ -90,6 +91,8 @@ class RufhUploadRouter {
 
   static RufhUploadMode currentMode() =>
       modeFor(forcedStandard: _forceStandardUploads(), serverSupportsRufh: _serverSupportsRufh());
+
+  ValueListenable<int>? get activeHashes => _worker?.activeHashes;
 
   RufhUploadMode get mode => modeFor(forcedStandard: _isStandardUploadForced(), serverSupportsRufh: _isRufh());
 

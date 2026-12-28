@@ -5,6 +5,7 @@ import 'dart:isolate';
 
 import 'package:crypto/crypto.dart' show sha1;
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:immich_mobile/data/db/upload/dao/rufh_upload.dart';
 import 'package:immich_mobile/data/db/upload/table/rufh_upload.drift.dart';
@@ -43,6 +44,7 @@ class RufhUploadWorker {
   final LocalAssetRepository? localAssets;
   final RufhUploadClient _client;
   final Logger _logger = Logger('RufhUploadWorker');
+  final ValueNotifier<int> _activeHashes = ValueNotifier(0);
   final Stopwatch Function() stopwatchFactory;
   final int minPieceSize;
   final List<Duration> headRetryDelays;
@@ -59,6 +61,8 @@ class RufhUploadWorker {
   ];
   static const int _maxRestarts = 3;
   static const int _maxStalledAppends = 5;
+
+  ValueListenable<int> get activeHashes => _activeHashes;
 
   Future<UploadResult> run({
     required File file,
@@ -1178,17 +1182,21 @@ class RufhUploadWorker {
     return (file: fresh, stat: await fresh.stat(), reacquired: true);
   }
 
-  static Future<String?> _hashFileSha1(File file) async {
-    final path = file.path;
+  Future<String?> _hashFileSha1(File file) async {
+    _activeHashes.value += 1;
     try {
-      return await Isolate.run(() async {
-        final digest = await sha1.bind(File(path).openRead()).first;
-        return base64Encode(digest.bytes);
-      }, debugName: 'upload-checksum');
+      return await _hashInIsolate(file.path);
     } catch (_) {
       return null;
+    } finally {
+      _activeHashes.value -= 1;
     }
   }
+
+  static Future<String> _hashInIsolate(String path) => Isolate.run(() async {
+    final digest = await sha1.bind(File(path).openRead()).first;
+    return base64Encode(digest.bytes);
+  }, debugName: 'upload-checksum');
 
   Future<({bool hashFailed, bool changed, String? checksum})> _sourceCheck(
     RufhUploadEntityData row,

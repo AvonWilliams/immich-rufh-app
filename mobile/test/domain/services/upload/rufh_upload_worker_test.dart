@@ -399,6 +399,40 @@ void main() {
     expect(source.wholeFileReads, 0);
   });
 
+  test('reports that it is checking a resumed file until it contacts the server', () async {
+    final server = _FakeServer();
+    final uploadId = server.seedMatchedUpload(content, storedBytes: 100);
+    await seedReservation(uploadUrl: uploadId, uploadLength: content.length, checksum: _sha1Base64(content));
+    late RufhUploadWorker worker;
+    final hashesDuringRequests = <int>[];
+    worker = customWorker(
+      MockClient((request) {
+        hashesDuringRequests.add(worker.activeHashes.value);
+        return server.handle(request);
+      }),
+    );
+    final reported = <int>[];
+    worker.activeHashes.addListener(() => reported.add(worker.activeHashes.value));
+
+    final result = await runWorker(worker, checksum: _sha1Base64(content));
+
+    expect(result.isSuccess, isTrue);
+    expect(reported, [1, 0]);
+    expect(hashesDuringRequests, isNotEmpty);
+    expect(hashesDuringRequests, everyElement(0));
+  });
+
+  test('stops reporting a check when the file cannot be read', () async {
+    final worker = workerFor(_FakeServer());
+    final reported = <int>[];
+    worker.activeHashes.addListener(() => reported.add(worker.activeHashes.value));
+
+    final result = await runWorker(worker, fileOverride: _UnreadableFile(file));
+
+    expect(result.isSuccess, isFalse);
+    expect(reported, [1, 0]);
+  });
+
   test('accepts a 200 duplicate on create as terminal success', () async {
     final server = _FakeServer()..seedCompletedAsset(content);
     final result = await runWorker(workerFor(server));
@@ -1539,6 +1573,13 @@ Future<File> _sparseFile(Directory dir, String name, int length) async {
     await raf.close();
   }
   return file;
+}
+
+class _UnreadableFile extends _RangedReadsFile {
+  _UnreadableFile(super._delegate);
+
+  @override
+  String get path => '${super.path}.missing';
 }
 
 class _RangedReadsFile implements File {

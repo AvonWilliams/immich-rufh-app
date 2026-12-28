@@ -41,6 +41,9 @@ class MockSyncLinkedAlbumService extends Mock implements SyncLinkedAlbumService 
 class FakeRufhUploadRouter extends Fake implements RufhUploadRouter {
   @override
   RufhUploadMode mode = RufhUploadMode.resumableV4;
+
+  @override
+  final ValueNotifier<int> activeHashes = ValueNotifier(0);
 }
 
 void main() {
@@ -207,6 +210,7 @@ void main() {
     group('on a slow connection', () {
       const kilobyte = 1024;
       const fileSize = 300 * 1024 * kilobyte;
+      const largeFileSize = 8 * 1024 * 1024 * kilobyte;
       late bool? needsRetry;
 
       void run(FakeAsync async, Future<void> Function(UploadCallbacks callbacks, Completer<void> token) uploads) {
@@ -229,14 +233,32 @@ void main() {
         async.flushMicrotasks();
       }
 
-      Future<void> uploadAt(int bytesPerSecond, UploadCallbacks callbacks, Completer<void> token, {int offset = 0}) {
+      Future<void> uploadAt(
+        int bytesPerSecond,
+        UploadCallbacks callbacks,
+        Completer<void> token, {
+        int offset = 0,
+        String id = 'local-1',
+        String filename = 'video.mp4',
+      }) {
         var bytes = offset;
-        callbacks.onProgress?.call('local-1', 'video.mp4', bytes, fileSize);
+        callbacks.onProgress?.call(id, filename, bytes, fileSize);
         final ticker = Timer.periodic(const Duration(seconds: 1), (_) {
           bytes += bytesPerSecond;
-          callbacks.onProgress?.call('local-1', 'video.mp4', bytes, fileSize);
+          callbacks.onProgress?.call(id, filename, bytes, fileSize);
         });
         return token.future.whenComplete(ticker.cancel);
+      }
+
+      Future<void> hashFor(Duration duration) async {
+        router.activeHashes.value += 1;
+        await Future<void>.delayed(duration);
+        router.activeHashes.value -= 1;
+      }
+
+      void sendAll(UploadCallbacks callbacks, int size, {String id = 'local-1', String filename = 'video.mp4'}) {
+        callbacks.onProgress?.call(id, filename, 0, size);
+        callbacks.onProgress?.call(id, filename, size, size);
       }
 
       test('ends the run and asks for a retry when nothing is sent', () {
@@ -305,6 +327,137 @@ void main() {
           });
 
           async.elapse(const Duration(minutes: 9));
+
+          expect(needsRetry, isNull);
+        });
+      });
+
+      test('does not count the time the phone needs to check a large file', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) async {
+            await hashFor(const Duration(minutes: 5));
+            await uploadAt(100 * kilobyte, callbacks, token);
+          });
+
+          async.elapse(const Duration(minutes: 15));
+
+          expect(needsRetry, isNull);
+        });
+      });
+
+      test('continues with the time that was left after checking a file', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) async {
+            await Future<void>.delayed(const Duration(seconds: 60));
+            await hashFor(const Duration(minutes: 5));
+            await uploadAt(16 * kilobyte, callbacks, token);
+          });
+
+          async.elapse(const Duration(seconds: 300 + 118));
+          expect(needsRetry, isNull);
+
+          async.elapse(const Duration(seconds: 4));
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('ends the run when files are checked but none can be sent', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) async {
+            while (!token.isCompleted) {
+              await hashFor(const Duration(seconds: 5));
+              await Future.any([token.future, Future<void>.delayed(const Duration(seconds: 40))]);
+              callbacks.onDeferred?.call('local-1');
+            }
+          });
+
+          async.elapse(const Duration(seconds: 130));
+          expect(needsRetry, isNull);
+
+          async.elapse(const Duration(seconds: 12));
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('gives the server time to check a large file', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) {
+            sendAll(callbacks, largeFileSize);
+            return token.future;
+          });
+
+          async.elapse(const Duration(minutes: 10));
+          expect(needsRetry, isNull);
+
+          async.elapse(const Duration(minutes: 6));
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('ends the run when a small photo gets no answer', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) {
+            sendAll(callbacks, 5 * 1024 * kilobyte, filename: 'photo.jpg');
+            return token.future;
+          });
+
+          async.elapse(const Duration(seconds: 122));
+
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('does not keep the extra time when the end of a large file is sent again', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) {
+            sendAll(callbacks, largeFileSize);
+            callbacks.onProgress?.call('local-1', 'video.mp4', largeFileSize - kilobyte, largeFileSize);
+            return token.future;
+          });
+
+          async.elapse(const Duration(seconds: 122));
+
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('does not give the extra time of a large file that was put off to the next file', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) {
+            sendAll(callbacks, largeFileSize);
+            callbacks.onDeferred?.call('local-1');
+            return token.future;
+          });
+
+          async.elapse(const Duration(seconds: 122));
+
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('does not give the extra time of a live photo video to its photo', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) {
+            sendAll(callbacks, largeFileSize, filename: 'live.mov');
+            return uploadAt(16 * kilobyte, callbacks, token, filename: 'live.heic');
+          });
+
+          async.elapse(const Duration(seconds: 122));
+
+          expect(needsRetry, isTrue);
+        });
+      });
+
+      test('gives a live photo video and its photo their own extra time', () {
+        fakeAsync((async) {
+          run(async, (callbacks, token) async {
+            sendAll(callbacks, largeFileSize, filename: 'live.mov');
+            await Future<void>.delayed(const Duration(minutes: 5));
+            callbacks.onProgress?.call('local-1', 'live.heic', largeFileSize, largeFileSize);
+            await token.future;
+          });
+
+          async.elapse(const Duration(minutes: 5 + 13));
 
           expect(needsRetry, isNull);
         });

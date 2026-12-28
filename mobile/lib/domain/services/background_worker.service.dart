@@ -329,8 +329,8 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
       var unlinked = 0;
       var isTooSlow = false;
       Future<void>? albumSync;
-      final canResumeUploads = _ref?.read(rufhUploadRouterProvider).mode == RufhUploadMode.resumableV4;
-      final slowWatch = canResumeUploads
+      final uploadRouter = _ref?.read(rufhUploadRouterProvider);
+      final slowWatch = uploadRouter?.mode == RufhUploadMode.resumableV4
           ? SlowUploadWatch(
               window: Duration(seconds: SettingsRepository.instance.appConfig.backup.slowUploadTimeout),
               onSlow: () {
@@ -343,31 +343,40 @@ class BackgroundWorkerBgService extends BackgroundWorkerFlutterApi {
               },
             )
           : null;
-      slowWatch?.restart();
-      await uploadService
-          ?.uploadCandidates(
-            currentUser.id,
-            _cancellationToken,
-            callbacks: UploadCallbacks(
-              onProgress: (id, _, bytes, _) => slowWatch?.recordProgress(id, bytes),
-              onSuccess: (_, _) {
-                slowWatch?.restart();
-                unlinked += 1;
-                // Sync albums without blocking uploads, skip if one is already running
-                if (unlinked >= 10 && albumSync == null) {
-                  unlinked = 0;
-                  albumSync = _syncLinkedAlbums(currentUser.id).whenComplete(() => albumSync = null);
-                }
-              },
-              onError: (_, _) {
-                slowWatch?.restart();
-                failed += 1;
-              },
-              onDeferred: (_) => failed += 1,
-            ),
-            useSequentialUpload: true,
-          )
-          .whenComplete(() => slowWatch?.stop());
+      final activeHashes = slowWatch == null ? null : uploadRouter?.activeHashes;
+      void pauseWhileHashing() => slowWatch?.isPaused = (activeHashes?.value ?? 0) > 0;
+      activeHashes?.addListener(pauseWhileHashing);
+      slowWatch?.start();
+      try {
+        await uploadService?.uploadCandidates(
+          currentUser.id,
+          _cancellationToken,
+          callbacks: UploadCallbacks(
+            onProgress: (id, filename, bytes, totalBytes) => slowWatch?.recordProgress(id, filename, bytes, totalBytes),
+            onSuccess: (_, _) {
+              slowWatch?.restart();
+              unlinked += 1;
+              // Sync albums without blocking uploads, skip if one is already running
+              if (unlinked >= 10 && albumSync == null) {
+                unlinked = 0;
+                albumSync = _syncLinkedAlbums(currentUser.id).whenComplete(() => albumSync = null);
+              }
+            },
+            onError: (_, _) {
+              slowWatch?.restart();
+              failed += 1;
+            },
+            onDeferred: (_) {
+              slowWatch?.recordDeferred();
+              failed += 1;
+            },
+          ),
+          useSequentialUpload: true,
+        );
+      } finally {
+        slowWatch?.stop();
+        activeHashes?.removeListener(pauseWhileHashing);
+      }
       await albumSync;
       _logger.info("Background backup finished, $failed uploads failed");
       await _syncLinkedAlbums(currentUser.id);
