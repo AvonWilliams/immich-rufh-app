@@ -1,12 +1,14 @@
 name: RUFH release
 
-# A tag rufh-v<number> is a stable release; rufh-rc<number> (-<number>) is a release candidate; any other rufh-* tag is
-# rejected by the tag check. On a tag push the app's checks run on that commit, then the Android release APKs (one
-# for each processor type and a universal one) and the Play Store AAB are built, signed and inspected, build provenance
-# is attested for public repositories, and the APKs, AAB and notes go into a draft release. The draft is published by hand.
+# The tag is the version the app reports, so update checkers such as Obtainium can compare the two: the Immich version
+# the app is based on, a dash and the fork's own release number (4.0.1-5). With rc before that number (4.0.1-rc10) it is
+# a release candidate. The tag check rejects anything else. On a tag push the app's checks run on that commit, then the
+# Android release APKs (one for each processor type and a universal one) and the Play Store AAB are built, signed and
+# inspected, build provenance is attested for public repositories, and the APKs, AAB and notes go into a draft release.
+# The draft is published by hand.
 on:
   push:
-    tags: ['rufh-v*', 'rufh-rc*']
+    tags: ['[0-9]+.[0-9]+.[0-9]+-*']
 
 # No workflow-wide token rights; each job asks for what it needs
 permissions: {}
@@ -19,14 +21,27 @@ jobs:
   tag-check:
     name: Check the tag name
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: mobile/pubspec.yaml
+          sparse-checkout-cone-mode: false
+
       - name: Check the tag name
         env:
           REF_NAME: ${{ github.ref_name }}
         run: |
-          if [[ ! "$REF_NAME" =~ ^rufh-(v[0-9]+|rc[0-9]+(-[0-9]+)?)$ ]]; then
-            echo "$REF_NAME is not a release tag (rufh-v<number>) or release candidate (rufh-rc<number>[-<number>])"
+          if [[ ! "$REF_NAME" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-(rc)?[1-9][0-9]*$ ]]; then
+            echo "$REF_NAME is not a release (<Immich version>-<number>) or release candidate (<Immich version>-rc<number>)"
+            exit 1
+          fi
+          immich=$(sed -n 's/^version: *\([^+]*\)+.*/\1/p' mobile/pubspec.yaml | head -1)
+          if [[ "${BASH_REMATCH[1]}" != "$immich" ]]; then
+            echo "$REF_NAME does not start with $immich, the version in mobile/pubspec.yaml"
             exit 1
           fi
 
@@ -100,18 +115,19 @@ jobs:
           printf '%s' "$KEYSTORE" | base64 -d > key.jks
 
       # The build number stays the same in every APK. Flutter otherwise raises it for each processor type, and Android
-      # would then refuse to install the universal APK over one of the smaller ones.
+      # would then refuse to install the universal APK over one of the smaller ones. The version name is the tag.
       - name: Build the release APKs and AAB
         working-directory: ./mobile
         env:
           ALIAS: ${{ secrets.RUFH_ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.RUFH_ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_STORE_PASSWORD: ${{ secrets.RUFH_ANDROID_KEYSTORE_PASSWORD }}
+          TAG: ${{ github.ref_name }}
         run: |
-          mise exec -- flutter build apk --release
-          mise exec -- flutter build apk --release --split-per-abi \
+          mise exec -- flutter build apk --release --build-name="$TAG"
+          mise exec -- flutter build apk --release --build-name="$TAG" --split-per-abi \
             --target-platform android-arm,android-arm64,android-x64 -P force-version-code-ignoring-abi=true
-          mise exec -- flutter build appbundle --release
+          mise exec -- flutter build appbundle --release --build-name="$TAG"
           df -h /
 
       # Only artifacts signed with the fork's release key are published under the app's package id.
@@ -121,8 +137,7 @@ jobs:
           EXPECTED: 4B0475FF85A383E6F5F339E5BB9B5D67480F763D22527FA4531FCE381AADEB82
           TAG: ${{ github.ref_name }}
         run: |
-          version=$(sed -n 's/^version: *//p' mobile/pubspec.yaml | head -1 | tr '+' '-')
-          base="rufh-immich-$version-$TAG"
+          base="rufh-immich-$TAG"
           mkdir -p dist
 
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
@@ -162,11 +177,12 @@ jobs:
         if: always()
         run: rm -f mobile/android/key.jks mobile/android/key.properties
 
-      # Inspect each built artifact itself (package, versionCode, launcher label, signing certificate, not debuggable,
-      # ABIs, native libraries, size and checksum) before it can reach a release.
+      # Inspect each built artifact itself (package, version name and code, launcher label, signing certificate, not
+      # debuggable, ABIs, native libraries, size and checksum) before it can reach a release.
       - name: Check the release APK artifacts
         env:
           BASE: ${{ steps.apk.outputs.base }}
+          EXPECTED_VERSION_NAME: ${{ github.ref_name }}
         run: |
           version_code=$(sed -n 's/^version: [0-9.]*+//p' mobile/pubspec.yaml | head -1)
           .github/scripts/rufh-apk-check.sh "dist/$BASE-universal.apk" "$version_code" "dist/$BASE-universal.apk.sha256"
@@ -178,6 +194,7 @@ jobs:
         env:
           AAB_NAME: ${{ steps.apk.outputs.base }}.aab
           EXPECTED_PACKAGE: io.github.avonwilliams.rufh
+          EXPECTED_VERSION_NAME: ${{ github.ref_name }}
           BUNDLETOOL_VERSION: 1.18.3
           BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
         run: |
@@ -269,8 +286,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # A release candidate is a pre-release; a rufh-v<number> tag is a stable release.
+          # A release candidate is a pre-release; any other tag is a stable release.
           flags=()
-          case "$GITHUB_REF_NAME" in rufh-v*) ;; *) flags+=(--prerelease) ;; esac
+          case "$GITHUB_REF_NAME" in *-rc*) flags+=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag "${flags[@]}" \
             --title "$GITHUB_REF_NAME" --notes-file notes.md dist/*

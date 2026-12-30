@@ -7,6 +7,7 @@
 #
 # Usage: rufh-aab-check.sh <aab> [sha256-file]
 # Run from the repository root. The expected values can be overridden through the environment.
+# EXPECTED_VERSION_NAME=<name> also checks the version the app reports; a release sets it to the tag.
 
 set -euo pipefail
 
@@ -15,6 +16,7 @@ sha_file=${2:-}
 
 expected_package=${EXPECTED_PACKAGE:-io.github.avonwilliams.rufh}
 expected_code=${EXPECTED_VERSION_CODE:-}
+expected_name=${EXPECTED_VERSION_NAME:-}
 min_code=${MIN_VERSION_CODE:-4000099}
 max_bytes=${MAX_SIZE_BYTES:-209715200}
 expected_abis=(arm64-v8a armeabi-v7a x86_64)
@@ -140,7 +142,7 @@ if (( ${#bundletool[@]} > 0 )); then
   manifest_file=$(mktemp)
   trap 'rm -f "$manifest_file"' EXIT
   "${bundletool[@]}" dump manifest --bundle="$aab" >"$manifest_file" || fail "bundletool dump manifest failed"
-  manifest_summary=$(python3 -I - "$manifest_file" "$expected_package" "$expected_code" "$min_code" "${forbidden_permissions[@]}" <<'PY'
+  manifest_summary=$(python3 -I - "$manifest_file" "$expected_package" "$expected_code" "$min_code" "$expected_name" "${forbidden_permissions[@]}" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
 
@@ -148,7 +150,8 @@ path = sys.argv[1]
 expected_package = sys.argv[2]
 expected_code = sys.argv[3]
 min_code = int(sys.argv[4])
-forbidden = set(sys.argv[5:])
+expected_name = sys.argv[5]
+forbidden = set(sys.argv[6:])
 
 android = "{http://schemas.android.com/apk/res/android}"
 
@@ -194,6 +197,9 @@ else:
         errors.append(f"versionCode {version_code} is below the minimum {min_code}")
     if expected_code and version_code != expected_code:
         errors.append(f"versionCode is {version_code}, expected {expected_code}")
+version_name = attr(root, "versionName")
+if expected_name and version_name != expected_name:
+    errors.append(f"versionName is {version_name!r}, expected {expected_name!r}")
 target_sdk = attr(root, "targetSdkVersion")
 application = None
 for node in root.iter():
@@ -230,7 +236,7 @@ if errors:
     for error in errors:
         print(f"FAIL: {error}", file=sys.stderr)
     sys.exit(1)
-print(f"package={package} versionCode={version_code} targetSdkVersion={target_sdk} forbiddenPermissions=none locationFgs=none")
+print(f"package={package} versionCode={version_code} versionName={version_name} targetSdkVersion={target_sdk} forbiddenPermissions=none locationFgs=none")
 PY
 ) || exit 1
 fi

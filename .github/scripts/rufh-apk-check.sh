@@ -8,6 +8,7 @@
 # Usage: rufh-apk-check.sh <apk> [expected-version-code] [sha256-file]
 # Run from the repository root. The expected values can be overridden for a deliberate release change.
 # EXPECTED_ABI=<abi> checks an APK built for one processor type; without it the APK must hold all three.
+# EXPECTED_VERSION_NAME=<name> also checks the version the app reports; a release sets it to the tag.
 
 set -euo pipefail
 
@@ -89,11 +90,13 @@ fi
 badging=$("$aapt2" dump badging "$apk")
 package=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)
 version_code=$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" <<<"$badging" | head -1)
+version_name=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)
 label=$(sed -n "s/^application-label:'\([^']*\)'.*/\1/p" <<<"$badging" | head -1)
 native_code=$(sed -n 's/^native-code: //p' <<<"$badging" | head -1)
 
 [[ $package == "$expected_package" ]] || fail "package is '$package', expected '$expected_package'"
 [[ $version_code == "$expected_code" ]] || fail "versionCode is '$version_code', expected '$expected_code'"
+[[ -z ${EXPECTED_VERSION_NAME:-} || $version_name == "$EXPECTED_VERSION_NAME" ]] || fail "versionName is '$version_name', expected '$EXPECTED_VERSION_NAME'"
 [[ $label == "$expected_label" ]] || fail "launcher label is '$label', expected '$expected_label'"
 if grep -qx "application-debuggable" <<<"$badging"; then
   fail "APK is debuggable (application-debuggable is set)"
@@ -178,4 +181,4 @@ if [[ -n $sha_file ]]; then
   [[ $recorded == "$digest" ]] || fail "checksum file has $recorded, APK is $digest"
 fi
 
-echo "APK artifact: package=$package versionCode=$version_code label='$label' abis=${expected_abis[*]} size=$size sha256=$digest"
+echo "APK artifact: package=$package versionCode=$version_code versionName=$version_name label='$label' abis=${expected_abis[*]} size=$size sha256=$digest"
