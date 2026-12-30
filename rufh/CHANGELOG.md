@@ -8,16 +8,37 @@ client, release pipeline, and documentation. For history of the retired Immich `
 
 ## Unreleased (next release: 4.0.1-5)
 
-*Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v4`. The pre-release is
-`4.0.1-rc10` (Android build `4000206`). No new Android permissions.*
+*Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v4`. The pre-releases
+are `4.0.1-rc10` (Android build `4000206`) and `4.0.1-rc11` (`4000207`). No new Android permissions.*
 
 ### Changed
 - **New version numbers (new in `4.0.1-rc10`):** A release is now named after the version the app reports: the Immich
   version it is based on, a dash and our own release number. The release after `rufh-v4` is `4.0.1-5`, and `4.0.1-rc10`
   follows `rufh-rc9`. Android builds of `rufh-v4` and earlier only reported the Immich version, so update checkers such as
   Obtainium could not tell whether the app was up to date.
+- **Upload mode text (new in `4.0.1-rc11`):** The **Upload mode** section of the backup options can now be translated. It
+  is still only available in English.
 
 ### Fixed
+- **Backup waiting for all photos to be checked (new in `4.0.1-rc11`):** Before the app can back up a photo, it has to
+  read it once. When you opened the app, backup only started after this was done for every new photo, so with a large
+  library and short visits nothing was uploaded. Backup now starts at once with the photos that are ready, and again when
+  the rest have been checked. The official app does this too; our app had changed it.
+- **Home screen widget (new in `4.0.1-rc11`, Android):** Removing a widget crashed the app and left its background job
+  running. Jobs left by widgets you removed earlier now stop by themselves. The widget also sends your custom connection
+  headers when it loads a photo. The official app has the same problems.
+- **Backup skipped while the notification shade is open (new in `4.0.1-rc11`):** If the app was not fully in front at the
+  moment it finished syncing, new photos were not checked or backed up until you opened the app again. On an iPhone, the
+  backup now starts as soon as the app is in front again. The official app has the same problem.
+- **Moving many photos to the trash (new in `4.0.1-rc11`, Android):** If the app has to move more than 2,000 photos to the
+  phone's trash at once, Android 16 refuses, and that stopped every later sync. The app now moves them in groups of 2,000.
+  The official app has the same problem.
+- **Last row of photos (new in `4.0.1-rc11`):** The panel that opens when you select photos covered the last row of the
+  timeline. The official app has the same problem.
+- **Temporary copy deleted during an upload (new in `4.0.1-rc11`):** If the phone deleted the app's temporary copy of a
+  file in the middle of a resumable upload, the upload failed. The app now makes a new copy and carries on.
+- **File sent twice (new in `4.0.1-rc11`):** If the app had an outdated checksum for a file and the server had already
+  dropped its unfinished upload, the whole file was sent twice. It is now sent once.
 - **iPhone: a stalled iCloud download holding up the backup (new in `4.0.1-rc10`):** Before a backup, the app reads each
   photo, up to 32 at a time, and iCloud first has to download the ones that are not on the phone. If one of those downloads
   stopped, the app waited for it forever, and the rest of the backup waited too. After about a minute without any

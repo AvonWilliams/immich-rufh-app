@@ -5,8 +5,8 @@ It is not affiliated with, endorsed by, or supported by the Immich project.
 
 > **This is a pre-release of `4.0.1-5`, for testing.** The stable version is still
 > [`rufh-v4`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v4). It installs over `rufh-v4`, `rufh-v3`
-> and the earlier pre-releases (`rufh-rc5` to `rufh-rc9`) and keeps your sign-in and settings. To go back to `rufh-v4` you
-> have to uninstall first and sign in again.
+> and the earlier pre-releases (`rufh-rc5` to `rufh-rc9` and `4.0.1-rc10`) and keeps your sign-in and settings. To go back
+> to `rufh-v4` you have to uninstall first and sign in again.
 
 **Which file do I need?** Most phones need `{{BASE}}-arm64-v8a.apk`. If you are not sure, take
 `{{BASE}}-universal.apk`: it is bigger, but it works on every supported Android phone.
@@ -16,12 +16,21 @@ It is not affiliated with, endorsed by, or supported by the Immich project.
 <details>
 <summary><b>What's new since rufh-v4</b></summary>
 
+- **Backup starts as soon as you open the app.** It used to wait until the app had checked every new photo. With a large
+  library and short visits, nothing was uploaded.
+- **Removing a home screen widget no longer crashes the app.** Widgets also work with custom connection headers now.
+- **Opening the notification shade no longer makes the app skip a backup.** This could happen while the app was syncing.
+- **Moving more than 2,000 photos to the phone's trash at once works on Android 16.** Android refused it, and that stopped
+  every later sync.
+- **The last row of photos is no longer hidden** behind the panel that opens when you select photos.
+- **More reliable resumable uploads.** An upload carries on if the phone deletes the app's temporary copy of the file, and
+  a file is no longer sent twice when the app's checksum for it is outdated.
 - **The release name is now the app's version number.** This release is `{{TAG}}`, and the app shows the same version: the
   Immich version it is based on, a dash and our own release number. Update checkers such as Obtainium can now tell whether
-  you have the latest version.
+  you have the latest version. This change was already in `4.0.1-rc10`.
 
-Nothing else changes in the Android app. This version also has a fix for the iPhone app, which is released separately: one
-iCloud download that stops no longer holds up the whole backup.
+This version also has a fix for the iPhone app, which is released separately: one iCloud download that stops no longer holds
+up the whole backup.
 
 There are no new Android permissions. The full list is in the
 [changelog](https://github.com/AvonWilliams/immich-rufh-app/blob/{{TAG}}/rufh/CHANGELOG.md).
@@ -106,8 +115,15 @@ The release gate ran on this commit ([the run]({{RUN_URL}})): Flutter analyze, t
 tests, workflow hygiene, the signed release builds, and checks of every APK and the AAB (package, version code, signing
 certificate, processor types, native libraries, size, checksum and permissions).
 
-The Android app is the same as `rufh-v4` and `rufh-rc9`, apart from the version and build number. This pre-release itself has
-not been tried on a phone or emulator. `rufh-rc5` and `rufh-rc9` have been used on a physical phone.
+A test build with the same app code was tried on an Android 14 emulator against a stock Immich v4 server: updating from
+`4.0.1-rc10` without signing in again, adding and removing both widgets, a backup with 3,000 new photos to check,
+opening the notification shade meanwhile, selecting photos in the last row, a manual upload and the upload mode setting.
+This pre-release itself has not been tried on a phone or emulator. `rufh-rc5` and `rufh-rc9` have been used on a physical
+phone.
+
+Not tried on a device: moving more than 2,000 photos to the trash on Android 16, a temporary copy that is deleted during an
+upload, a file with an outdated checksum, and a widget with custom connection headers. The first three are covered by
+automated tests.
 
 Earlier test builds were also tried on an Android 14 emulator against a stock Immich `v4.0.0` server: updating from `rufh-v3`
 without signing in again, the main screens, a 180 MB video sent in several pieces, uploading after pressing Home and with
