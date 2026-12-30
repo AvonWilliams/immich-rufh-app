@@ -1,5 +1,4 @@
 import Photos
-import CryptoKit
 
 struct AssetWrapper: Hashable, Equatable {
   let asset: PlatformAsset
@@ -38,13 +37,16 @@ class NativeSyncApiImpl: ImmichPlugin, NativeSyncApi, FlutterPlugin {
   private var hashTask: Task<Void?, Error>?
   private static let hashCancelledCode = "HASH_CANCELLED"
   private static let hashCancelled = Result<[HashResult], Error>.failure(PigeonError(code: hashCancelledCode, message: "Hashing cancelled", details: nil))
+  private static let hashStallChecks = 12
+  private let hashStallCheckInterval: TimeInterval
   
   private var syncTask: Task<Void?, Error>?
   private static let syncCancelledCode = "SYNC_CANCELLED"
   private static let syncCancelled = PigeonError(code: syncCancelledCode, message: "Sync cancelled", details: nil)
   
-  init(with defaults: UserDefaults = .standard) {
+  init(with defaults: UserDefaults = .standard, hashStallCheckInterval: TimeInterval = 5) {
     self.defaults = defaults
+    self.hashStallCheckInterval = hashStallCheckInterval
   }
   
   @available(iOS 16, *)
@@ -305,7 +307,7 @@ class NativeSyncApiImpl: ImmichPlugin, NativeSyncApi, FlutterPlugin {
       prevTask.cancel()
       hashTask = nil
     }
-    hashTask = Task { [weak self] in
+    hashTask = Task { [weak self, hashStallCheckInterval] in
       var missingAssetIds = Set(assetIds)
       var assets = [PHAsset]()
       assets.reserveCapacity(assetIds.count)
@@ -322,17 +324,24 @@ class NativeSyncApiImpl: ImmichPlugin, NativeSyncApi, FlutterPlugin {
         return self?.completeWhenActive(for: completion, with: Self.hashCancelled)
       }
       
+      let stallMonitor = StallMonitor()
+      let requests = assets.map { asset in
+        AssetHashRequest(asset: asset, allowNetworkAccess: allowNetworkAccess, onActivity: { stallMonitor.recordActivity() })
+      }
+      let stallTask = Task {
+        try await stallMonitor.waitForStall(checkInterval: hashStallCheckInterval, idleChecks: Self.hashStallChecks)
+        requests.forEach { $0.failAsStalled() }
+      }
+      defer { stallTask.cancel() }
+      
       await withTaskGroup(of: HashResult?.self) { taskGroup in
         var results = [HashResult]()
         results.reserveCapacity(assets.count)
-        for asset in assets {
+        for request in requests {
           if Task.isCancelled {
             return self?.completeWhenActive(for: completion, with: Self.hashCancelled)
           }
-          taskGroup.addTask {
-            guard let self = self else { return nil }
-            return await self.hashAsset(asset, allowNetworkAccess: allowNetworkAccess)
-          }
+          taskGroup.addTask { await request.run() }
         }
         
         for await result in taskGroup {
@@ -379,61 +388,6 @@ class NativeSyncApiImpl: ImmichPlugin, NativeSyncApi, FlutterPlugin {
       self.completeWhenActive(for: completion, with: result)
       return nil
     }
-  }
-  
-  private func hashAsset(_ asset: PHAsset, allowNetworkAccess: Bool) async -> HashResult? {
-    class RequestRef {
-      var id: PHAssetResourceDataRequestID?
-    }
-    let requestRef = RequestRef()
-    return await withTaskCancellationHandler(operation: {
-      if Task.isCancelled {
-        return nil
-      }
-      
-      guard let resource = asset.getResource() else {
-        return HashResult(assetId: asset.localIdentifier, error: "Cannot get asset resource", hash: nil)
-      }
-      
-      if Task.isCancelled {
-        return nil
-      }
-      
-      let options = PHAssetResourceRequestOptions()
-      options.isNetworkAccessAllowed = allowNetworkAccess
-      
-      return await withCheckedContinuation { continuation in
-        var hasher = Insecure.SHA1()
-        
-        requestRef.id = PHAssetResourceManager.default().requestData(
-          for: resource,
-          options: options,
-          dataReceivedHandler: { data in
-            hasher.update(data: data)
-          },
-          completionHandler: { error in
-            let result: HashResult? = switch (error) {
-            case let e as PHPhotosError where e.code == .userCancelled: nil
-            case let .some(e): HashResult(
-              assetId: asset.localIdentifier,
-              error: "Failed to hash asset: \(e.localizedDescription)",
-              hash: nil
-            )
-            case .none:
-              HashResult(
-                assetId: asset.localIdentifier,
-                error: nil,
-                hash: Data(hasher.finalize()).base64EncodedString()
-              )
-            }
-            continuation.resume(returning: result)
-          }
-        )
-      }
-    }, onCancel: {
-      guard let requestId = requestRef.id else { return }
-      PHAssetResourceManager.default().cancelDataRequest(requestId)
-    })
   }
   
   func getTrashedAssets() throws -> [String: [PlatformAsset]] {
