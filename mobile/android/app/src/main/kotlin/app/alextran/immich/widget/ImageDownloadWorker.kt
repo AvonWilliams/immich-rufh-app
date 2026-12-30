@@ -1,5 +1,6 @@
 package app.alextran.immich.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
@@ -75,18 +76,8 @@ class ImageDownloadWorker(
       )
     }
 
-    suspend fun cancel(context: Context, appWidgetId: Int) {
-      WorkManager.getInstance(context).cancelAllWorkByTag("$uniqueWorkName-$appWidgetId")
-
-      // delete cached image
-      val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
-      val widgetConfig = getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)
-      val currentImgUUID = widgetConfig[kImageUUID]
-
-      if (!currentImgUUID.isNullOrEmpty()) {
-        val file = File(context.cacheDir, imageFilename(currentImgUUID))
-        file.delete()
-      }
+    fun cancel(context: Context, appWidgetId: Int) {
+      WorkManager.getInstance(context).cancelAllWorkByTag(appWidgetId.toString())
     }
   }
 
@@ -94,6 +85,11 @@ class ImageDownloadWorker(
     return try {
       val widgetType = WidgetType.valueOf(inputData.getString(kWorkerWidgetType) ?: "")
       val widgetId = inputData.getInt(kWorkerWidgetID, -1)
+      if (AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId) == null) {
+        cancel(context, widgetId)
+        return Result.success()
+      }
+
       val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(widgetId)
       val widgetConfig = getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)
       val currentImgUUID = widgetConfig[kImageUUID]
