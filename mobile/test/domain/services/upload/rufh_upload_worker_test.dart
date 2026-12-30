@@ -8,9 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:immich_mobile/data/db/main/database.dart';
+import 'package:immich_mobile/data/db/main/table/local/asset.drift.dart';
 import 'package:immich_mobile/data/db/upload/database.dart';
 import 'package:immich_mobile/data/db/upload/table/rufh_upload.drift.dart';
 import 'package:immich_mobile/domain/models/asset/asset_metadata.model.dart';
+import 'package:immich_mobile/domain/models/asset/base_asset.model.dart';
 import 'package:immich_mobile/domain/models/store.model.dart';
 import 'package:immich_mobile/domain/models/upload/upload_capability.model.dart';
 import 'package:immich_mobile/domain/services/store.service.dart';
@@ -723,6 +725,88 @@ void main() {
 
     expect(result.isSuccess, isTrue);
     expect(server.assets[result.remoteAssetId], content);
+  });
+
+  test('re-acquires a temporary export that is deleted between two pieces', () async {
+    final server = _FakeServer();
+    final export = File('${tempDir.path}/export.bin')..writeAsBytesSync(content);
+    final reacquired = File('${tempDir.path}/fresh.bin')..writeAsBytesSync(content);
+    var reacquireCalls = 0;
+    final wrapper = _InterceptServer(server, (request) async {
+      if (request.method == 'PATCH' && export.existsSync()) {
+        export.deleteSync();
+      }
+      return null;
+    });
+
+    final result = await runWorker(
+      customWorker(wrapper.client),
+      fileOverride: export,
+      reacquireFile: () async {
+        reacquireCalls++;
+        return reacquired;
+      },
+    );
+
+    expect(result.errorMessage, isNull);
+    expect(result.isSuccess, isTrue);
+    expect(reacquireCalls, 1);
+    expect(server.requestLog.where((l) => l == 'POST /api/uploads').length, 1);
+    expect(server.assets[result.remoteAssetId], content);
+  });
+
+  test('sends an unchanged file once and repairs its checksum when the cached one is stale', () async {
+    final server = _FakeServer();
+    await seedReservation(uploadUrl: 'expired', uploadLength: content.length, checksum: _sha1Base64(content));
+    await mainDb
+        .into(mainDb.localAssetEntity)
+        .insert(
+          LocalAssetEntityCompanion.insert(
+            id: 'local-1',
+            name: 'photo.jpg',
+            type: AssetType.image,
+            checksum: const drift.Value('stale'),
+          ),
+        );
+    addTearDown(() => mainDb.delete(mainDb.localAssetEntity).go());
+
+    final result = await runWorker(
+      RufhUploadWorker(
+        uploads: rufhDb.rufhUploadRepository,
+        localAssets: mainDb.localAssetRepository,
+        uploadClient: RufhUploadClient(httpClient: server.client),
+        headRetryDelay: Duration.zero,
+        minPieceSize: 16,
+      ),
+      checksum: 'stale',
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(server.requestLog.where((l) => l == 'POST /api/uploads').length, 1);
+    expect((await mainDb.localAssetRepository.get('local-1'))?.checksum, _sha1Base64(content));
+  });
+
+  test('leaves the cleared checksum of a photo that was edited in the meantime alone', () async {
+    final server = _FakeServer();
+    await seedReservation(uploadUrl: 'expired', uploadLength: content.length, checksum: _sha1Base64(content));
+    await mainDb
+        .into(mainDb.localAssetEntity)
+        .insert(LocalAssetEntityCompanion.insert(id: 'local-1', name: 'photo.jpg', type: AssetType.image));
+    addTearDown(() => mainDb.delete(mainDb.localAssetEntity).go());
+
+    final result = await runWorker(
+      RufhUploadWorker(
+        uploads: rufhDb.rufhUploadRepository,
+        localAssets: mainDb.localAssetRepository,
+        uploadClient: RufhUploadClient(httpClient: server.client),
+        headRetryDelay: Duration.zero,
+        minPieceSize: 16,
+      ),
+      checksum: 'stale',
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect((await mainDb.localAssetRepository.get('local-1'))?.checksum, isNull);
   });
 
   test('sends mobile-app metadata with PUT after completion', () async {

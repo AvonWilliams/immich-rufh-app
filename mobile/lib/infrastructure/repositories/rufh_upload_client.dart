@@ -302,7 +302,7 @@ class RufhUploadClient {
       // ignore: avoid_slow_async_io
       final stat = await file.stat();
       if (stat.type == FileSystemEntityType.notFound) {
-        throw FileSystemException('File not found', file.path);
+        throw PathNotFoundException(file.path, const OSError('No such file or directory', 2));
       }
       if (stat.size < end + 1) {
         throw FileSystemException('File shrunk before/during append', file.path);

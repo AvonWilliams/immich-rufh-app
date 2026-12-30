@@ -149,11 +149,12 @@ class RufhUploadWorker {
         if (source.hashFailed) {
           return UploadResult.error(errorMessage: 'Failed to hash asset $deviceAssetId');
         }
+        if (reservationKey == null) {
+          await _repairCachedChecksum(deviceAssetId, cachedChecksum, source.checksum);
+        }
+        base64Sha1 = source.checksum ?? base64Sha1;
         final livePhotoChanged = row.livePhotoPairId != livePhotoVideoId;
         if (source.changed || livePhotoChanged) {
-          if (reservationKey == null) {
-            await _repairCachedChecksum(deviceAssetId, cachedChecksum, source.checksum);
-          }
           final discarded = await _discard(key, row, abortTrigger);
           if (discarded == RufhCancelResult.unknown) {
             _logger.warning(
@@ -164,9 +165,6 @@ class RufhUploadWorker {
             );
           }
           row = null;
-          if (source.checksum != null) {
-            base64Sha1 = source.checksum!;
-          }
         }
       }
 
@@ -1222,8 +1220,9 @@ class RufhUploadWorker {
     if (repository == null || cached == null || fresh == null || fresh == cached) {
       return;
     }
-    await repository.updateHashes({localAssetId: fresh});
-    _logger.info('upload.checksum-repaired deviceAssetId=$localAssetId');
+    if (await repository.replaceChecksum(localAssetId, current: cached, replacement: fresh)) {
+      _logger.info('upload.checksum-repaired deviceAssetId=$localAssetId');
+    }
   }
 
   Future<void> _applyMetadata(

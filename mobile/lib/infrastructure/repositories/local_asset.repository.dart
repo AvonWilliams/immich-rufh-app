@@ -74,6 +74,11 @@ class LocalAssetRepository extends DatabaseAccessor<Drift> with $LocalAssetRepos
     });
   }
 
+  Future<bool> replaceChecksum(String id, {required String current, required String replacement}) async {
+    final query = _db.localAssetEntity.update()..where((row) => row.id.equals(id) & row.checksum.equals(current));
+    return await query.write(LocalAssetEntityCompanion(checksum: Value(replacement))) > 0;
+  }
+
   Future<void> deleteAssets(List<String> ids) {
     if (ids.isEmpty) {
       return Future.value();
