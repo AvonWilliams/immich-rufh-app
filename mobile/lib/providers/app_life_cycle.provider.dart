@@ -25,6 +25,7 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
   bool _wasPaused = false;
   bool _firstLaunch = true;
   bool _fullSyncPending = false;
+  bool _isBackupDeferred = false;
 
   // Add operation coordination
   Completer<void>? _resumeOperation;
@@ -42,6 +43,7 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
     if (CurrentPlatform.isAndroid) {
       unawaited(_ref.read(backgroundUploadSessionProvider).end());
     }
+    _startDeferredBackup();
 
     // Prevent overlapping resume operations
     if (_resumeOperation != null && !_resumeOperation!.isCompleted) {
@@ -113,7 +115,7 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
   }
 
   Future<void> _safeRun(Future<void> Function() action, String debugName) async {
-    if (!_shouldContinueOperation()) {
+    if (!_isInForeground()) {
       return;
     }
 
@@ -152,14 +154,18 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
       _ref.invalidate(memoryLaneProvider);
       _ref.invalidate(allMemoriesProvider);
       if (syncSuccess) {
-        // Hash before resuming, then resume once. Waiting is what makes the hashed
-        // assets candidates, and a single call keeps two overlapping backup runs from
-        // cancelling each other.
+        // Start the backup twice on purpose; do not merge these calls into one.
+        // The first uploads photos that are already hashed, so a large library does not
+        // wait until all hashing is done. The second picks up the photos hashed in the
+        // meantime; it waits for a running backup instead of cancelling it.
+        // A single call was rejected upstream: immich-app/immich#31598.
         await Future.wait([
-          _safeRun(backgroundManager.hashAssets, "hashAssets"),
+          _safeRun(backgroundManager.hashAssets, "hashAssets").then((_) {
+            unawaited(_resumeBackup());
+          }),
+          _resumeBackup(),
           _safeRun(backgroundManager.syncCloudIds, "syncCloudIds"),
         ]);
-        await _resumeBackup();
       } else {
         await _safeRun(backgroundManager.hashAssets, "hashAssets");
       }
@@ -172,7 +178,20 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
     }
   }
 
+  void _startDeferredBackup() {
+    final shouldStart = _isBackupDeferred && !_wasPaused;
+    _isBackupDeferred = false;
+    if (shouldStart) {
+      unawaited(_resumeBackup());
+    }
+  }
+
   Future<void> _resumeBackup() async {
+    if (_shouldDeferBackup) {
+      _isBackupDeferred = true;
+      return;
+    }
+
     final isEnableBackup = _ref.read(appConfigProvider).backup.enabled;
 
     if (isEnableBackup) {
@@ -201,6 +220,8 @@ class AppLifeCycleNotifier extends StateNotifier<AppLifeCycleEnum> {
   bool _isInForeground() =>
       _isResumeCurrent() &&
       [AppLifeCycleEnum.resumed, AppLifeCycleEnum.active, AppLifeCycleEnum.inactive].contains(state);
+
+  bool get _shouldDeferBackup => CurrentPlatform.isIOS && state == AppLifeCycleEnum.inactive;
 
   bool _isResumeCurrent() => _resumeOperation?.isCompleted != true;
 

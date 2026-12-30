@@ -92,10 +92,12 @@ class TestDriftBackupNotifier extends BackupNotifier {
   TestDriftBackupNotifier() : super(MockForegroundUploadService(), MockBackgroundUploadService(), UploadSpeedManager());
 
   int stopCount = 0;
+  int resumeCount = 0;
   Future<bool> Function()? canRestart;
 
   @override
   Future<void> resumeForegroundBackup(String userId, {required Future<bool> Function() canRestart}) async {
+    resumeCount++;
     this.canRestart = canRestart;
   }
 
@@ -353,6 +355,122 @@ void main() {
     expect(lifeCycle.state, AppLifeCycleEnum.resumed);
     expect(serverVersionCount, 0);
     expect(websocket.connectCount, 0);
+  });
+
+  group('when the app is inactive as the sync finishes', () {
+    late Drift db;
+    late Completer<bool> remoteSync;
+    late Future<void> resume;
+
+    setUp(() async {
+      db = Drift(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+      await StoreService.init(storeRepository: StoreRepository(db));
+      await Store.put(StoreKey.currentUser, UserStub.admin);
+      addTearDown(db.close);
+      appConfig = defaultConfig.copyWith(backup: defaultConfig.backup.copyWith(enabled: true, syncAlbums: true));
+      websocket.throwOnConnect = false;
+      remoteSync = Completer<bool>();
+      when(() => backgroundSync.syncRemote()).thenAnswer((_) => remoteSync.future);
+      when(() => backgroundSync.syncCloudIds()).thenAnswer((_) async {});
+      when(() => backgroundSync.syncLinkedAlbum()).thenAnswer((_) async {});
+      serverVersion.complete();
+    });
+
+    Future<void> resumeUntilRemoteSync() async {
+      await lifeCycle.handleAppPause();
+      resume = lifeCycle.handleAppResume();
+      await untilCalled(() => backgroundSync.syncRemote());
+    }
+
+    test('hashing and backup run on Android', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await resumeUntilRemoteSync();
+
+      lifeCycle.handleAppInactivity();
+      remoteSync.complete(true);
+      await resume;
+
+      verify(() => backgroundSync.hashAssets()).called(1);
+      verify(() => backgroundSync.syncLinkedAlbum()).called(1);
+      expect(backup.resumeCount, 2);
+    });
+
+    test('backup waits on iOS until the app is active again', () async {
+      await resumeUntilRemoteSync();
+
+      lifeCycle.handleAppInactivity();
+      remoteSync.complete(true);
+      await resume;
+
+      verify(() => backgroundSync.hashAssets()).called(1);
+      expect(backup.resumeCount, 0);
+
+      await lifeCycle.handleAppResume();
+      expect(backup.resumeCount, 1);
+
+      lifeCycle.handleAppInactivity();
+      await lifeCycle.handleAppResume();
+      expect(backup.resumeCount, 1);
+    });
+
+    test('a waiting backup is dropped on iOS when the app is paused', () async {
+      await resumeUntilRemoteSync();
+      lifeCycle.handleAppInactivity();
+      remoteSync.complete(true);
+      await resume;
+      await lifeCycle.handleAppPause();
+
+      when(() => backgroundSync.syncRemote()).thenAnswer((_) async => false);
+      await lifeCycle.handleAppResume();
+
+      expect(backup.resumeCount, 0);
+    });
+
+    test('hashing runs when the sync fails', () async {
+      await resumeUntilRemoteSync();
+
+      lifeCycle.handleAppInactivity();
+      remoteSync.complete(false);
+      await resume;
+
+      verify(() => backgroundSync.hashAssets()).called(1);
+      expect(backup.resumeCount, 0);
+    });
+
+    test('nothing runs when the app was left', () async {
+      await resumeUntilRemoteSync();
+
+      await lifeCycle.handleAppPause();
+      remoteSync.complete(true);
+      await resume;
+
+      verifyNever(() => backgroundSync.hashAssets());
+      verifyNever(() => backgroundSync.syncLinkedAlbum());
+      expect(backup.resumeCount, 0);
+    });
+  });
+
+  test('backup starts before the hashing is done and once more after it', () async {
+    final db = Drift(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+    addTearDown(db.close);
+    await StoreService.init(storeRepository: StoreRepository(db));
+    await Store.put(StoreKey.currentUser, UserStub.admin);
+    appConfig = defaultConfig.copyWith(backup: defaultConfig.backup.copyWith(enabled: true));
+    websocket.throwOnConnect = false;
+    serverVersion.complete();
+    final hashing = Completer<void>();
+    when(() => backgroundSync.hashAssets()).thenAnswer((_) => hashing.future);
+    when(() => backgroundSync.syncCloudIds()).thenAnswer((_) async {});
+
+    await lifeCycle.handleAppPause();
+    final resume = lifeCycle.handleAppResume();
+    await untilCalled(() => backgroundSync.hashAssets());
+    await pumpEventQueue();
+    expect(backup.resumeCount, 1);
+
+    hashing.complete();
+    await resume;
+    expect(backup.resumeCount, 2);
   });
 
   group('on Android', () {
