@@ -3,8 +3,10 @@
 **RUFH client for Immich `{{TAG}}`: the unofficial mobile app for stock Immich v4 servers.**
 It is not affiliated with, endorsed by, or supported by the Immich project.
 
-It installs over `rufh-v3` and the pre-releases (`rufh-rc5` to `rufh-rc9`) and keeps your sign-in and settings. To go back
-to `rufh-v3` you have to uninstall first and sign in again.
+> **This is a pre-release of `4.0.1-5`, for testing.** The stable version is still
+> [`rufh-v4`](https://github.com/AvonWilliams/immich-rufh-app/releases/tag/rufh-v4). It installs over `rufh-v4`, `rufh-v3`
+> and the earlier pre-releases (`rufh-rc5` to `rufh-rc9`) and keeps your sign-in and settings. To go back to `rufh-v4` you
+> have to uninstall first and sign in again.
 
 **Which file do I need?** Most phones need `{{BASE}}-arm64-v8a.apk`. If you are not sure, take
 `{{BASE}}-universal.apk`: it is bigger, but it works on every supported Android phone.
@@ -12,53 +14,17 @@ to `rufh-v3` you have to uninstall first and sign in again.
 *Click or tap a heading below to expand it.*
 
 <details>
-<summary><b>What's new since rufh-v3</b></summary>
+<summary><b>What's new since rufh-v4</b></summary>
 
-- **Security: the app only switches to your local address on your own Wi-Fi.** In `rufh-v3`, Automatic URL switching
-  could try the local address on any Wi-Fi and send your login with it. **Update if you use that setting.** On Android,
-  switching to the local address now needs the location permission and the app open. Otherwise the app uses your external
-  address.
-- **Background backups no longer hang on a very slow connection.** A background backup could keep running, with its
-  notification, for up to 20 minutes while almost nothing got through. It now ends after 2 minutes like that and tries
-  again later from where it stopped. Opening the app stops it straight away, even if the server cannot be reached.
-- **You can choose how long it keeps trying.** The backup options have a new slider, **Keep trying on a slow connection**,
-  with 2, 5, 10 or 20 minutes. It is for Android and resumable uploads only.
-- **Background backups no longer leak memory.** Every background backup run left the app's background engine in memory
-  after it finished, until the app was closed. In testing, each run added about 4 GB of reserved memory (most of it
-  unused) and around 50 MB of real memory. Each run now closes its databases and download storage when it finishes.
-- **The Stop button in the upload notification works reliably.** Pressing it could now and then do nothing or open the app
-  instead, because the notification kept being redrawn to update its numbers. It now stays the same for the whole upload
-  and disappears when the upload ends. Open the app to see the progress.
-- **Backups no longer stop if the app's record of unfinished uploads is damaged.** They use standard uploads instead.
-- **Based on Immich `v4.0.1`.** This brings in the official app's fixes. The **backup delay** setting now reaches Android's
-  background worker, the login page no longer shows a version warning when it cannot read the server's version, and
-  colours in some images are corrected.
-- **Smaller downloads.** There is now an APK for each processor type, less than half the size of the single APK. The
-  `universal` APK that works on every supported phone is still there. All of them have the same build number, so you can
-  switch from one to another.
+- **The release name is now the app's version number.** This release is `{{TAG}}`, and the app shows the same version: the
+  Immich version it is based on, a dash and our own release number. Update checkers such as Obtainium can now tell whether
+  you have the latest version.
+
+Nothing else changes in the Android app. This version also has a fix for the iPhone app, which is released separately: one
+iCloud download that stops no longer holds up the whole backup.
 
 There are no new Android permissions. The full list is in the
 [changelog](https://github.com/AvonWilliams/immich-rufh-app/blob/{{TAG}}/rufh/CHANGELOG.md).
-
-</details>
-
-<details>
-<summary><b>If you used a pre-release (rufh-rc5 to rufh-rc9)</b></summary>
-
-The app is the same as `rufh-rc9`, with a new build number. These problems were only in the pre-releases, not in `rufh-v3`,
-and they are fixed:
-
-- **Some file names stopped background backup (`rufh-rc7`).** This happened if you had ever downloaded a photo or video whose
-  name contains one of `: ? * " < > |`, such as `WhatsApp Image 2020-01-01 at 10:30:12.jpeg`. Install this version and
-  open the app once to get it going again. Files with such names can also be downloaded and shared again. The saved or
-  shared copy gets `_` in place of the characters that are not allowed. The name on your server does not change.
-- **Photos whose name starts with a space (`rufh-rc7` and `rufh-rc8`)** could not be downloaded or shared.
-- **Very large videos (`rufh-rc6` to `rufh-rc8`).** The limit for slow connections also counted the time the app needs to
-  read a file and the server needs to check it. A video of several GB could run into the limit every time.
-- **Standard uploads (`rufh-rc6` to `rufh-rc8`)** could be cut off by the same limit. The app uses them for files the server
-  doesn't take as resumable uploads. They cannot be resumed, so they started again from the beginning each time.
-- **Leaving the app while it is starting (`rufh-rc6` to `rufh-rc8`)** could block background backup. As in the official app,
-  this can still happen if you leave within a fraction of a second. Opening the app again puts it right.
 
 </details>
 
@@ -140,10 +106,10 @@ The release gate ran on this commit ([the run]({{RUN_URL}})): Flutter analyze, t
 tests, workflow hygiene, the signed release builds, and checks of every APK and the AAB (package, version code, signing
 certificate, processor types, native libraries, size, checksum and permissions).
 
-The app is the same as the pre-release `rufh-rc9`, apart from the build number. `rufh-rc5` and `rufh-rc9` have been used on a
-physical phone.
+The Android app is the same as `rufh-v4` and `rufh-rc9`, apart from the version and build number. This pre-release itself has
+not been tried on a phone or emulator. `rufh-rc5` and `rufh-rc9` have been used on a physical phone.
 
-Test builds were also tried on an Android 14 emulator against a stock Immich `v4.0.0` server: updating from `rufh-v3`
+Earlier test builds were also tried on an Android 14 emulator against a stock Immich `v4.0.0` server: updating from `rufh-v3`
 without signing in again, the main screens, a 180 MB video sent in several pieces, uploading after pressing Home and with
 the screen locked, Stop and resume, a 20-second network cut, background backups on very slow connections, resuming them
 afterwards, opening the app while the server cannot be reached, the app's memory over several background backups,

@@ -6,6 +6,25 @@ This repository keeps official Immich `v4.0.1` `server/` completely unmodified a
 client, release pipeline, and documentation. For history of the retired Immich `v3.4.3` server + app fork, see
 [`AvonWilliams/rufh-for-immich`](https://github.com/AvonWilliams/rufh-for-immich).
 
+## Unreleased (next release: 4.0.1-5)
+
+*Base: official Immich `v4.0.1` (package ID `io.github.avonwilliams.rufh`). Changes are since `rufh-v4`. The pre-release is
+`4.0.1-rc10` (Android build `4000206`). No new Android permissions.*
+
+### Changed
+- **New version numbers (new in `4.0.1-rc10`):** A release is now named after the version the app reports: the Immich
+  version it is based on, a dash and our own release number. The release after `rufh-v4` is `4.0.1-5`, and `4.0.1-rc10`
+  follows `rufh-rc9`. Android builds of `rufh-v4` and earlier only reported the Immich version, so update checkers such as
+  Obtainium could not tell whether the app was up to date.
+
+### Fixed
+- **iPhone: a stalled iCloud download holding up the backup (new in `4.0.1-rc10`):** Before a backup, the app reads each
+  photo, up to 32 at a time, and iCloud first has to download the ones that are not on the phone. If one of those downloads
+  stopped, the app waited for it forever, and the rest of the backup waited too. After about a minute without any
+  progress in the group, it now skips the photos that are stuck, carries on with the rest, and tries the skipped ones
+  again next time. Downloads that are slow but still moving are not cut off. A download that stops later,
+  during the upload itself, still has no time limit, as in the official app. Android is not affected.
+
 ## [rufh-v4] — 2026-12-28
 
 *Base: official Immich `v4.0.1` (Android build `4000205`, package ID `io.github.avonwilliams.rufh`). Changes are since
