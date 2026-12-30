@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:immich_mobile/domain/models/store.model.dart';
 import 'package:immich_mobile/domain/models/upload/upload_capability.model.dart';
-import 'package:immich_mobile/domain/services/upload/rufh_upload_router.dart';
 import 'package:immich_mobile/entities/store.entity.dart';
 import 'package:immich_mobile/infrastructure/repositories/settings.repository.dart';
 import 'package:immich_mobile/pages/backup/upload_mode_section.dart';
@@ -34,12 +33,12 @@ void main() {
 
     expect(find.byType(UploadModeSection), findsOneWidget);
     expect(find.text('Use standard uploads'), findsOneWidget);
-    expect(find.text(UploadModeStatusLine.labelFor(RufhUploadMode.resumableV4)), findsOneWidget);
+    expect(find.text('Resumable uploads active (Immich v4)'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(SwitchListTile, 'Use standard uploads'));
     await tester.pumpAndSettle();
 
-    expect(find.text(UploadModeStatusLine.labelFor(RufhUploadMode.manualStandard)), findsOneWidget);
+    expect(find.text('Standard uploads (manual override enabled)'), findsOneWidget);
   });
 
   group('slow connection slider', () {
