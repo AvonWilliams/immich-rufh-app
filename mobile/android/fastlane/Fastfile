@@ -25,11 +25,7 @@ platform :android do
   lane :beta do
     gradle(
       task: 'bundle',
-      build_type: 'Release',
-      properties: {
-        "android.injected.version.code" => 4000206,
-        "android.injected.version.name" => "4.0.1",
-      }
+      build_type: 'Release'
     )
     upload_to_play_store(skip_upload_apk: true, skip_upload_images: true, skip_upload_screenshots: true, aab: '../build/app/outputs/bundle/release/app-release.aab', track: 'beta')
   end
@@ -38,11 +34,7 @@ platform :android do
   lane :release do
     gradle(
       task: 'bundle',
-      build_type: 'Release',
-      properties: {
-        "android.injected.version.code" => 4000206,
-        "android.injected.version.name" => "4.0.1",
-      }
+      build_type: 'Release'
     )
     upload_to_play_store(skip_upload_apk: true, skip_upload_images: true, skip_upload_screenshots: true, aab: '../build/app/outputs/bundle/release/app-release.aab')
   end

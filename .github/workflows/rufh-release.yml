@@ -28,7 +28,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: mobile/pubspec.yaml
+          sparse-checkout: |
+            mobile/pubspec.yaml
+            .github/scripts/rufh-build-number-check.sh
           sparse-checkout-cone-mode: false
 
       - name: Check the tag name
@@ -44,6 +46,11 @@ jobs:
             echo "$REF_NAME does not start with $immich, the version in mobile/pubspec.yaml"
             exit 1
           fi
+
+      - name: Check that the build number is new
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: .github/scripts/rufh-build-number-check.sh "$REF_NAME"
 
   app-ci:
     name: App tests
