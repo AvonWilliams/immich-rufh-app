@@ -1,0 +1,6 @@
+- Backup starts while the app is still checking new photos
+- Removing a home screen widget no longer crashes the app
+- Opening the notification shade no longer makes the app skip a backup
+- Moving more than 2,000 photos to the trash at once works on Android 16
+- The last row of photos is no longer hidden when you select photos
+- More reliable resumable uploads
